@@ -4,26 +4,14 @@ import { api } from '../api.js';
 import { displayWeight, shortDate, weightLabel } from '@shared/index.js';
 import { ErrorNote, Spinner } from '../components/Feedback.js';
 
-interface Week {
-  week_start: string;
-  kcal_avg: number | null;
-  protein_avg: number | null;
-  days_logged: number;
-  weight_avg_kg: number | null;
-  weight_change_kg: number | null;
-  volume_kg: number;
-  workouts: number;
-  cardio_min: number;
-}
-
 export default function Trends() {
   const settings = useQuery({ queryKey: ['settings'], queryFn: api.settings });
   const units = settings.data?.units ?? 'imperial';
   const unit = weightLabel(units);
 
-  const stats = useQuery<{ weeks: Week[] }>({
+  const stats = useQuery({
     queryKey: ['stats', 'weekly'],
-    queryFn: () => fetch('/api/stats/weekly?weeks=12').then((r) => r.json()),
+    queryFn: () => api.weeklyStats(12),
   });
 
   const weeks = [...(stats.data?.weeks ?? [])].reverse();

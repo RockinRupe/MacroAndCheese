@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.js';
 import { openDb, type Db } from '../src/db.js';
@@ -132,6 +132,12 @@ describe('export', () => {
 });
 
 describe('backup', () => {
+  // Belt-and-braces: a test that throws before its own try/finally cleanup would
+  // otherwise leak MAC_BACKUP_DIR into every later test in this file.
+  afterEach(() => {
+    delete process.env.MAC_BACKUP_DIR;
+  });
+
   it('writes a backup that opens as a real database with the same data', async () => {
     await seed();
     const res = await app.inject({ method: 'POST', url: '/api/backup' });
@@ -168,6 +174,60 @@ describe('backup', () => {
   it('reports no backups before any have been made', async () => {
     const list = (await app.inject({ url: '/api/backup' })).json();
     expect(list).toEqual([]);
+  });
+
+  it('honours MAC_BACKUP_DIR', async () => {
+    const alt = mkdtempSync(join(tmpdir(), 'mac-backup-'));
+    process.env.MAC_BACKUP_DIR = alt;
+    try {
+      await seed();
+      const res = await app.inject({ method: 'POST', url: '/api/backup' });
+      const body = res.json();
+      expect(dirname(body.path)).toBe(alt);
+      expect(existsSync(body.path)).toBe(true);
+      expect(body.dir).toBe(alt);
+    } finally {
+      delete process.env.MAC_BACKUP_DIR;
+      rmSync(alt, { recursive: true, force: true });
+    }
+  });
+
+  it('writing and listing agree on where backups live', async () => {
+    const alt = mkdtempSync(join(tmpdir(), 'mac-backup-'));
+    process.env.MAC_BACKUP_DIR = alt;
+    try {
+      await seed();
+      const posted = await app.inject({ method: 'POST', url: '/api/backup' });
+      const name = basename(posted.json().path as string);
+
+      const list = (await app.inject({ url: '/api/backup' })).json();
+      expect(list.some((b: { name: string }) => b.name === name)).toBe(true);
+    } finally {
+      delete process.env.MAC_BACKUP_DIR;
+      rmSync(alt, { recursive: true, force: true });
+    }
+  });
+
+  it('prunes old backups in the configured directory', async () => {
+    const alt = mkdtempSync(join(tmpdir(), 'mac-backup-'));
+    process.env.MAC_BACKUP_DIR = alt;
+    try {
+      await seed();
+      for (let i = 0; i < 18; i++) makeBackup(app.db, dbPath);
+      const files = readdirSync(alt).filter((f) => f.endsWith('.db'));
+      expect(files.length).toBeLessThanOrEqual(14);
+    } finally {
+      delete process.env.MAC_BACKUP_DIR;
+      rmSync(alt, { recursive: true, force: true });
+    }
+  });
+
+  it('defaults to data/backups when MAC_BACKUP_DIR is unset', async () => {
+    delete process.env.MAC_BACKUP_DIR;
+    await seed();
+    const res = await app.inject({ method: 'POST', url: '/api/backup' });
+    const path = res.json().path as string;
+    expect(dirname(path)).toBe(join(dir, 'backups'));
   });
 });
 

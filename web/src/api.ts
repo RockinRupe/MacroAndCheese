@@ -181,6 +181,18 @@ export interface DayLog {
   progress: Record<keyof MacroTarget, TargetProgress>;
 }
 
+export interface WeekStat {
+  week_start: string;
+  kcal_avg: number | null;
+  protein_avg: number | null;
+  days_logged: number;
+  weight_avg_kg: number | null;
+  weight_change_kg: number | null;
+  volume_kg: number;
+  workouts: number;
+  cardio_min: number;
+}
+
 /* ------------------------------------------------------------------- api */
 
 export const api = {
@@ -275,4 +287,11 @@ export const api = {
   updateSettings: (patch: Partial<Settings>) => send<Settings>('PATCH', '/settings', patch),
   saveUsdaKey: (key: string) =>
     send<{ configured: boolean }>('PUT', '/settings/usda-key', { key }),
+
+  weeklyStats: (weeks = 12) =>
+    request<{ from: string; to: string; weeks: WeekStat[] }>(`/stats/weekly?weeks=${weeks}`),
+
+  backupNow: () => send<{ ok: boolean; path: string; dir: string }>('POST', '/backup'),
+  backups: () =>
+    request<{ name: string; size: number; created: string }[]>('/backup'),
 };
