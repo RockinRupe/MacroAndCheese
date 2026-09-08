@@ -2,6 +2,7 @@
   "name": "macro-and-cheese",
   "private": true,
   "type": "module",
+  "engines": { "node": ">=24.0.0 <25" },
   "scripts": {
     "dev": "concurrently -n server,web -c cyan,magenta \"npm:dev:server\" \"npm:dev:web\"",
     "dev:server": "npm --prefix server run dev",

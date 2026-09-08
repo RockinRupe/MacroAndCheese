@@ -64,13 +64,21 @@ export function foodLogRows(db: Db) {
 const KEEP_BACKUPS = 14;
 
 /**
+ * Where snapshots go. Overridable so backups can live on a different physical drive from
+ * the database — a backup on the same disk does not survive that disk failing.
+ */
+export function backupDir(dbPath: string = DB_PATH): string {
+  return process.env.MAC_BACKUP_DIR?.trim() || join(dirname(dbPath), 'backups');
+}
+
+/**
  * Snapshot the database file.
  *
  * SQLite's own `VACUUM INTO` is used rather than copying the file: with WAL enabled, a
  * plain copy can catch the database mid-write and produce a backup that will not open.
  */
 export function makeBackup(db: Db, dbPath: string = DB_PATH): string {
-  const dir = join(dirname(dbPath), 'backups');
+  const dir = backupDir(dbPath);
   mkdirSync(dir, { recursive: true });
 
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
@@ -116,11 +124,11 @@ export function exportRoutes(app: FastifyInstance, db: Db, dbPath: string = DB_P
 
   app.post('/api/backup', async () => {
     const path = makeBackup(db, dbPath);
-    return { ok: true, path };
+    return { ok: true, path, dir: backupDir(dbPath) };
   });
 
   app.get('/api/backup', async () => {
-    const dir = join(dirname(dbPath), 'backups');
+    const dir = backupDir(dbPath);
     try {
       return readdirSync(dir)
         .filter((f) => f.endsWith('.db'))

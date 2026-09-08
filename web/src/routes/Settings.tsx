@@ -30,11 +30,7 @@ export default function SettingsPage() {
   });
 
   const backup = useMutation({
-    mutationFn: () =>
-      fetch('/api/backup', { method: 'POST' }).then((r) => {
-        if (!r.ok) throw new Error('Backup failed');
-        return r.json();
-      }),
+    mutationFn: () => api.backupNow(),
     onSuccess: () => toast.show('Backup saved'),
   });
 
@@ -235,6 +231,11 @@ export default function SettingsPage() {
           {backup.isPending ? 'Backing up…' : 'Back up now'}
         </button>
         <ErrorNote error={backup.error} />
+        {backup.isSuccess && (
+          <p className="entry-sub" style={{ marginTop: 10, wordBreak: 'break-all' }}>
+            Saved to <code>{backup.data.dir}</code>
+          </p>
+        )}
         <p className="entry-sub" style={{ marginTop: 10 }}>
           A backup is taken automatically when the server starts and once a day after
           that; the last 14 are kept in <code>data/backups</code>.

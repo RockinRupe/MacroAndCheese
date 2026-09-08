@@ -37,6 +37,10 @@ npm start
 The server listens on **:5175** and binds `0.0.0.0` so it is reachable from your phone.
 The database is written to `data/macro-and-cheese.db`.
 
+**Requires Node 24.x.** The server uses the built-in `node:sqlite`, whose API is not yet
+stable across major versions — see [Notes](#notes) below. `.nvmrc` pins the exact version;
+`engine-strict=true` in `.npmrc` makes `npm install` refuse rather than warn on a mismatch.
+
 ## Getting it on your phone
 
 1. Install [Tailscale](https://tailscale.com/download) on this PC and on your phone, and
@@ -50,6 +54,24 @@ access control this app has. **If you ever expose it another way (Cloudflare Tun
 add authentication first.** There is none built in.
 
 The PC has to be awake and the server running for the phone to reach it.
+
+### Run it automatically
+
+```powershell
+npm run build
+powershell -ExecutionPolicy Bypass -File scripts\install-autostart.ps1
+```
+
+This registers a Windows Scheduled Task that starts the server **at logon, for the current
+user only**, hidden, restarting up to 3 times if it crashes. No administrator rights are
+needed.
+
+**It runs only while you are logged in and the PC is awake.** This is a desktop, not a
+server; the phone cannot reach a sleeping machine.
+
+If the phone cannot connect, `logs\server.log` is the first place to look.
+
+To remove it: `powershell -ExecutionPolicy Bypass -File scripts\uninstall-autostart.ps1`.
 
 ### Optional: USDA food search
 
@@ -65,6 +87,10 @@ Without a key everything else works; you just enter foods by hand.
 - Everything is in `data/macro-and-cheese.db` — plain SQLite, openable with any tool.
 - A backup is taken when the server starts and once a day after that, into `data/backups/`
   (last 14 kept). They are made with `VACUUM INTO`, so they are always consistent.
+- Set `MAC_BACKUP_DIR` to write and list backups from somewhere else — a backup on the same
+  disk as the database does not survive that disk failing. Optional; unset behaves exactly
+  as above. Windows example:
+  `MAC_BACKUP_DIR=C:\Users\<you>\OneDrive\macro-and-cheese-backups`
 - **Settings → Your data** exports the full database as JSON, or the food log as CSV.
 
 ## Design rules
@@ -99,7 +125,7 @@ app alike, so the two can never disagree about a daily total.
 npm test
 ```
 
-110 tests covering the nutrition math, unit conversions, every API route, and the two things
+114 tests covering the nutrition math, unit conversions, every API route, and the two things
 that would silently corrupt history if they broke: log snapshots and backup integrity.
 
 ## Notes

@@ -11,6 +11,7 @@ const app = await buildApp({ logger: true });
 try {
   await app.listen({ port: PORT, host: HOST });
   app.log.info(`database: ${DB_PATH}`);
+  app.log.info(`node ${process.version}`);
 } catch (err) {
   app.log.error(err);
   process.exit(1);
