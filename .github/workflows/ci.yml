@@ -1,0 +1,142 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  # Lets you re-run the suite by hand from the Actions tab without pushing.
+  workflow_dispatch:
+
+# A new push to a PR makes the previous run pointless — cancel it rather than
+# paying for two runs and reading a stale result.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      # Report both platforms even when one fails — a Linux-only failure is a
+      # different problem from a Windows-only one, and you want to see which.
+      fail-fast: false
+      matrix:
+        # ubuntu is the fast signal; windows is where the app actually runs, so
+        # it catches path and platform assumptions the dev machine hides.
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          # Read the version from .nvmrc so CI and the pin can never drift.
+          # With engine-strict=true, a mismatch fails at install rather than
+          # surfacing later as a confusing node:sqlite error.
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+            web/package-lock.json
+
+      - name: Report runtime
+        run: node --version && npm --version
+
+      # `npm ci` rather than `install`: it honours the lockfiles exactly and
+      # fails if one is out of sync with its package.json. Three separate
+      # installs because this is a monorepo-lite layout with no workspaces.
+      - name: Install (root)
+        run: npm ci
+      - name: Install (server)
+        run: npm ci --prefix server
+      - name: Install (web)
+        run: npm ci --prefix web
+
+      - name: Typecheck server
+        run: npm --prefix server run typecheck
+
+      - name: Test
+        run: npm test
+
+      # `web`'s build script runs `tsc --noEmit` before vite, so this covers
+      # the web typecheck as well as proving the PWA actually builds.
+      - name: Build web
+        run: npm run build
+
+  guards:
+    name: guards
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # This repo is private because it holds personal health data. A committed
+      # database would put that data in git history permanently, where deleting
+      # the file does not remove it. Cheap check, unrecoverable mistake.
+      - name: No database files committed
+        run: |
+          if git ls-files | grep -Ei '\.(db|db-wal|db-shm|sqlite|sqlite3)$'; then
+            echo "::error::A database file is tracked. data/ must stay gitignored."
+            exit 1
+          fi
+          echo "No database files tracked."
+
+      - name: No data/ or backups tracked
+        run: |
+          if git ls-files | grep -E '^data/'; then
+            echo "::error::Files under data/ are tracked. That directory is local-only."
+            exit 1
+          fi
+          echo "data/ is untracked."
+
+      # The Trends bug: a component called fetch directly with no r.ok check, so
+      # a server error rendered as an empty history. web/src/api.ts is the only
+      # place that should call fetch — it turns a failure into a real error
+      # instead of a confident wrong answer.
+      - name: fetch() only in the api client
+        run: |
+          offenders=$(grep -rln 'fetch(' web/src --include='*.tsx' || true)
+          if [ -n "$offenders" ]; then
+            echo "::error::Components must call the api client, not fetch directly:"
+            echo "$offenders"
+            exit 1
+          fi
+          count=$(grep -rl 'fetch(' web/src | grep -v 'web/src/api.ts' || true)
+          if [ -n "$count" ]; then
+            echo "::error::fetch() outside web/src/api.ts:"
+            echo "$count"
+            exit 1
+          fi
+          echo "fetch() confined to web/src/api.ts."
+
+      # node:sqlite is experimental and deliberately confined to one file so the
+      # driver can be swapped without touching the rest of the server.
+      - name: node:sqlite only in db.ts
+        run: |
+          offenders=$(grep -rln "node:sqlite" server/src | grep -v 'server/src/db.ts' || true)
+          if [ -n "$offenders" ]; then
+            echo "::error::node:sqlite must stay confined to server/src/db.ts:"
+            echo "$offenders"
+            exit 1
+          fi
+          echo "node:sqlite confined to db.ts."
+
+      # Every migration is applied once and never edited afterwards; changing an
+      # applied file means databases in the wild silently disagree with the repo.
+      - name: Applied migrations not edited
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+          changed=$(git diff --diff-filter=M --name-only "origin/${{ github.base_ref }}"...HEAD -- server/migrations || true)
+          if [ -n "$changed" ]; then
+            echo "::error::An existing migration was modified. Add a new numbered file instead:"
+            echo "$changed"
+            exit 1
+          fi
+          echo "No existing migrations modified."
