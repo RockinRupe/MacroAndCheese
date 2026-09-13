@@ -35,6 +35,8 @@ natural "helpful" refactor breaks one of them.
 - There is no authentication. Tailscale is the entire access control, and the GitHub repo is
   private. Do not add anything that assumes an authenticated user, and do not suggest exposing
   the server publicly without adding auth first.
+- Planned work and known gaps are listed in `roadmap.md`. Check it before proposing new
+  features, and add to it rather than starting a parallel list.
 - Backups honour `MAC_BACKUP_DIR`. `server/src/routes/export.ts` must compute the backup
   directory through `backupDir()` in exactly one place — writing and listing from two separate
   computations is how they silently disagree.

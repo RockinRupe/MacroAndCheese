@@ -128,6 +128,12 @@ npm test
 114 tests covering the nutrition math, unit conversions, every API route, and the two things
 that would silently corrupt history if they broke: log snapshots and backup integrity.
 
+## What's next
+
+Planned work and known gaps live in [roadmap.md](roadmap.md) — editing workouts, seeding the
+exercise library, and the two offline shortcomings. Add to it freely; it is a plain list, not
+a schedule.
+
 ## Notes
 
 - The server uses Node's built-in `node:sqlite`, which is still flagged experimental. It is
