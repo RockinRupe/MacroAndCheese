@@ -63,8 +63,14 @@ powershell -ExecutionPolicy Bypass -File scripts\install-autostart.ps1
 ```
 
 This registers a Windows Scheduled Task that starts the server **at logon, for the current
-user only**, hidden, restarting up to 3 times if it crashes. No administrator rights are
-needed.
+user only**, and re-checks every 5 minutes, so a crash recovers within five minutes. No
+administrator rights are needed.
+
+The task launches the server through `scripts\start-hidden.vbs`, which starts it with no
+window. That indirection is the point: a task that runs `cmd.exe` directly is handed a
+console, and Windows Terminal adopts it as a tab in whatever window you already have open.
+Closing that tab sends Ctrl+C and kills the server — which is how the app sat silently dead
+for ten days once.
 
 **It runs only while you are logged in and the PC is awake.** This is a desktop, not a
 server; the phone cannot reach a sleeping machine.
