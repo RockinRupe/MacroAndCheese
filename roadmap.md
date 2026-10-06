@@ -64,21 +64,6 @@ what happens to the PR history in `GET /api/exercises/:id/history` when a set is
 down. Unlike the food log, workouts are not snapshot data, so editing one genuinely rewrites
 what the history shows.
 
-## Add a bunch of exercises
-
-The exercise library starts empty — `server/migrations/001_init.sql` creates the `exercises`
-table but seeds no rows, so every exercise has to be typed in before it can be used. There
-are currently 2 exercises in the live database.
-
-`POST /api/exercises` already dedupes by name (`COLLATE NOCASE`), so adding the same name
-twice is safe.
-
-Open question for whoever picks this up: whether the list ships as seed data in a new
-migration (every install gets it; needs a migration, and applied migrations are never
-edited afterwards) or is just entered once through the UI on this machine. A migration is
-the better answer if the list is long, since it survives starting from a fresh database.
-Also needs a decision on the `category` values, which are free text today.
-
 ## Already known, not yet scheduled
 
 Carried over from the daily-use hardening — these were documented as gaps, not fixed:

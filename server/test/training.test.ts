@@ -136,8 +136,12 @@ describe('exercises', () => {
     const second = await exercise('back squat');
     expect(second.id).toBe(first.id);
 
+    // Counts the name rather than the table: 002_seed_exercises.sql ships Back Squat, so an
+    // empty library is no longer the baseline. The point is still that the two spellings
+    // resolve to one row.
     const all = (await app.inject({ url: '/api/exercises' })).json();
-    expect(all).toHaveLength(1);
+    const squats = all.filter((e: Any) => e.name.toLowerCase() === 'back squat');
+    expect(squats).toHaveLength(1);
   });
 });
 
