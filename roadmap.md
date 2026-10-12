@@ -64,6 +64,13 @@ what happens to the PR history in `GET /api/exercises/:id/history` when a set is
 down. Unlike the food log, workouts are not snapshot data, so editing one genuinely rewrites
 what the history shows.
 
+## Organise exercises by muscle group
+
+Folders by muscle group in the exercise picker, which now holds 53 entries in one flat list.
+Sketched in [design-muscle-groups.md](design-muscle-groups.md) — an idea, not a plan. The
+open decision is one primary muscle per exercise (real folders) versus muscle tags (truthful
+but not folders); the note recommends the former and says why.
+
 ## Already known, not yet scheduled
 
 Carried over from the daily-use hardening — these were documented as gaps, not fixed:
