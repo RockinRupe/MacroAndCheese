@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api.js';
 import { kcalFromMacros, todayStr, type Settings } from '@shared/index.js';
@@ -166,6 +167,16 @@ export default function SettingsPage() {
         </select>
         <p className="entry-sub" style={{ marginTop: 10 }}>
           Food is always logged in grams — that is what labels use.
+        </p>
+      </div>
+
+      <div className="card">
+        <h2>Training</h2>
+        <Link className="btn" to="/splits" style={{ display: 'block', textAlign: 'center' }}>
+          Splits
+        </Link>
+        <p className="entry-sub" style={{ marginTop: 10 }}>
+          Pick a rotation like push / pull / legs and Train will suggest what is next.
         </p>
       </div>
 

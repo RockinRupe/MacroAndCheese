@@ -65,7 +65,7 @@ what happens to the PR history in `GET /api/exercises/:id/history` when a set is
 down. Unlike the food log, workouts are not snapshot data, so editing one genuinely rewrites
 what the history shows.
 
-## Lifting splits — server built, web still to do
+## Lifting splits — built
 
 Choose a split (PPL, Upper/Lower, Bro split, PPL+UL), pick the starting day, and have each
 session load its planned lifts at 3x10 with the weight pre-filled from last time; the next
@@ -77,10 +77,12 @@ session defaults to the next day in rotation. Designed in
 `GET /api/training/next` (`server/src/routes/splits.ts`), with tests in
 `server/test/splits.test.ts`.
 
-**Still to do (web, planned separately):** `WorkoutBuilder` extraction with a `seed` prop,
-`api.ts` additions, Train wiring, a `Splits.tsx` page, and a manual phone check.
+**Web built** ([plan-lifting-splits-web.md](plan-lifting-splits-web.md)): `WorkoutBuilder`
+extracted to `web/src/components/` with a `seed` prop and remove-exercise, `PlannedSession` card on
+Train, a `/splits` page linked from Settings, and plan write-back on save. Still wants the manual
+phone check in section 7 of the web plan.
 
-Known gaps in the built part:
+Known gaps:
 
 - Reactivating a previous split (old splits are kept with `is_active = 0`, no UI).
 - Renaming a split or its days.

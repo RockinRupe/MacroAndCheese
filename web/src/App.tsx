@@ -6,6 +6,7 @@ import FoodForm from './routes/FoodForm.js';
 import SettingsPage from './routes/Settings.js';
 import { RecipeDetail, RecipeForm, RecipeList } from './routes/Recipes.js';
 import Body from './routes/Body.js';
+import Splits from './routes/Splits.js';
 import Train from './routes/Train.js';
 import Trends from './routes/Trends.js';
 
@@ -71,6 +72,7 @@ export default function App() {
         <Route path="/recipes/:id/edit" element={<RecipeForm />} />
         <Route path="/body" element={<Body />} />
         <Route path="/train" element={<Train />} />
+        <Route path="/splits" element={<Splits />} />
         <Route path="/trends" element={<Trends />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

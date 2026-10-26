@@ -157,6 +157,57 @@ export interface ExerciseHistory {
   best: { reps: number; weight_kg: number; performed_on: string; e1rm_kg: number } | null;
 }
 
+export interface SplitDayExercise {
+  id: number;
+  exercise_id: number;
+  name: string;
+  category: string;
+  is_archived: number;
+  position: number;
+  target_sets: number;
+  target_reps: number;
+}
+
+export interface SplitDay {
+  id: number;
+  split_id: number;
+  name: string;
+  position: number;
+  exercises: SplitDayExercise[];
+}
+
+export interface Split {
+  id: number;
+  name: string;
+  preset: string | null;
+  is_active: number;
+  created_at: string;
+  days: SplitDay[];
+}
+
+export interface SplitPreset {
+  key: string;
+  name: string;
+  days: { name: string; exercises: string[] }[];
+}
+
+/** One planned lift, ready to log. last_weight_kg is kg and null when never done. */
+export interface PlannedLift {
+  exercise: Exercise;
+  position: number;
+  target_sets: number;
+  target_reps: number;
+  last_weight_kg: number | null;
+}
+
+export interface TrainingNext {
+  split: { id: number; name: string } | null;
+  days: { id: number; name: string; position: number }[];
+  suggested_day_id: number | null;
+  last_logged: { day_id: number; performed_on: string } | null;
+  day: { id: number; name: string; position: number; exercises: PlannedLift[] } | null;
+}
+
 export interface CardioEntry {
   id: number;
   performed_on: string;
@@ -263,6 +314,22 @@ export const api = {
     kcal?: number | null;
   }) => send<CardioEntry>('POST', '/cardio', input),
   deleteCardio: (id: number) => send<{ deleted: boolean }>('DELETE', `/cardio/${id}`),
+
+  splitPresets: () => request<SplitPreset[]>('/splits/presets'),
+  activeSplit: () => request<{ split: Split | null }>('/splits/active'),
+  createSplit: (
+    input:
+      | { preset: string; start_day: number }
+      | { name: string; days: string[]; start_day: number },
+  ) => send<Split>('POST', '/splits', input),
+  updateSplitDay: (
+    dayId: number,
+    exercises: { exercise_id: number; target_sets: number; target_reps: number }[],
+  ) => send<SplitDay>('PUT', `/splits/days/${dayId}`, { exercises }),
+  reorderSplitDays: (splitId: number, dayIds: number[]) =>
+    send<Split>('PUT', `/splits/${splitId}/order`, { day_ids: dayIds }),
+  trainingNext: (dayId?: number) =>
+    request<TrainingNext>(`/training/next${dayId === undefined ? '' : `?day_id=${dayId}`}`),
 
   day: (date: string) => request<DayLog>(`/log?date=${date}`),
   addLog: (input: {

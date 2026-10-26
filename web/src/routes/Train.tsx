@@ -1,19 +1,18 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, type Exercise, type WorkoutSet } from '../api.js';
+import { api } from '../api.js';
 import {
   addDays,
   displayWeight,
   friendlyDate,
-  storeWeight,
   todayStr,
   weightLabel,
   type UnitSystem,
 } from '@shared/index.js';
 import { ErrorNote, Spinner, useToast } from '../components/Feedback.js';
-
-type Draft = Omit<WorkoutSet, 'id'>;
+import { WorkoutBuilder, type Seed } from '../components/WorkoutBuilder.js';
+import PlannedSession from '../components/PlannedSession.js';
 
 export default function Train() {
   const [params, setParams] = useSearchParams();
@@ -30,6 +29,7 @@ export default function Train() {
   });
 
   const [adding, setAdding] = useState<'lift' | 'cardio' | null>(null);
+  const [seed, setSeed] = useState<Seed | null>(null);
 
   const removeWorkout = useMutation({
     mutationFn: (id: number) => api.deleteWorkout(id),
@@ -61,6 +61,15 @@ export default function Train() {
           </button>
         </div>
       </header>
+
+      {date === todayStr() && !adding && (
+        <PlannedSession
+          onStart={(s) => {
+            setSeed(s);
+            setAdding('lift');
+          }}
+        />
+      )}
 
       {day.isLoading && <Spinner />}
       <ErrorNote error={day.error} />
@@ -133,11 +142,16 @@ export default function Train() {
         <WorkoutBuilder
           date={date}
           units={units}
-          onDone={() => {
+          seed={seed ?? undefined}
+          onDone={(r) => {
             setAdding(null);
-            toast.show('Workout saved');
+            setSeed(null);
+            toast.show(r?.planFailed ? "Workout saved, but the plan wasn't updated" : 'Workout saved');
           }}
-          onCancel={() => setAdding(null)}
+          onCancel={() => {
+            setAdding(null);
+            setSeed(null);
+          }}
         />
       )}
 
@@ -163,303 +177,6 @@ export default function Train() {
 
       {toast.node}
     </>
-  );
-}
-
-function WorkoutBuilder({
-  date,
-  units,
-  onDone,
-  onCancel,
-}: {
-  date: string;
-  units: UnitSystem;
-  onDone: () => void;
-  onCancel: () => void;
-}) {
-  const qc = useQueryClient();
-  const [name, setName] = useState('');
-  const [picked, setPicked] = useState<Exercise[]>([]);
-  const [sets, setSets] = useState<Draft[]>([]);
-  const [picking, setPicking] = useState(true);
-
-  const save = useMutation({
-    mutationFn: () =>
-      api.createWorkout({
-        performed_on: date,
-        name: name.trim() || null,
-        sets: sets.map((s, i) => ({ ...s, position: i })),
-      }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['training'] });
-      onDone();
-    },
-  });
-
-  const addExercise = (ex: Exercise) => {
-    if (!picked.some((p) => p.id === ex.id)) setPicked((cur) => [...cur, ex]);
-    setPicking(false);
-  };
-
-  return (
-    <>
-      <div className="card">
-        <h2>New workout</h2>
-        <div className="field">
-          <label htmlFor="w-name">Name (optional)</label>
-          <input
-            id="w-name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Upper, Legs, Push…"
-          />
-        </div>
-      </div>
-
-      {picked.map((ex) => (
-        <ExerciseBlock
-          key={ex.id}
-          exercise={ex}
-          units={units}
-          sets={sets.filter((s) => s.exercise_id === ex.id)}
-          onAddSet={(set) => setSets((cur) => [...cur, set])}
-          onRemoveSet={(idx) => {
-            let seen = -1;
-            setSets((cur) =>
-              cur.filter((s) => {
-                if (s.exercise_id !== ex.id) return true;
-                seen += 1;
-                return seen !== idx;
-              }),
-            );
-          }}
-        />
-      ))}
-
-      {picking ? (
-        <ExercisePicker onPick={addExercise} onClose={() => setPicking(false)} />
-      ) : (
-        <div className="btn-row">
-          <button onClick={() => setPicking(true)}>+ Exercise</button>
-        </div>
-      )}
-
-      <ErrorNote error={save.error} />
-
-      <div className="btn-row">
-        <button
-          className="btn-primary"
-          disabled={sets.length === 0 || save.isPending}
-          onClick={() => save.mutate()}
-        >
-          {save.isPending ? 'Saving…' : `Save workout (${sets.length} sets)`}
-        </button>
-        <button onClick={onCancel}>Cancel</button>
-      </div>
-    </>
-  );
-}
-
-function ExerciseBlock({
-  exercise,
-  units,
-  sets,
-  onAddSet,
-  onRemoveSet,
-}: {
-  exercise: Exercise;
-  units: UnitSystem;
-  sets: Draft[];
-  onAddSet: (set: Draft) => void;
-  onRemoveSet: (idx: number) => void;
-}) {
-  const unit = weightLabel(units);
-  const history = useQuery({
-    queryKey: ['exercise', exercise.id, 'history'],
-    queryFn: () => api.exerciseHistory(exercise.id),
-  });
-
-  const last = history.data?.last;
-  const lastSet = last?.sets[0];
-
-  // Prefill from last session: progressive overload means today usually looks like last
-  // time, give or take a rep. Typing it from scratch every set is the main friction in a
-  // lifting log.
-  const [reps, setReps] = useState('');
-  const [weight, setWeight] = useState('');
-  const [warmup, setWarmup] = useState(false);
-  const [seeded, setSeeded] = useState(false);
-
-  if (!seeded && lastSet) {
-    setSeeded(true);
-    setReps(String(lastSet.reps));
-    setWeight(String(displayWeight(lastSet.weight_kg, units)));
-  }
-
-  const canAdd = Number(reps) > 0 && Number(weight) >= 0 && weight !== '';
-
-  return (
-    <div className="card">
-      <div className="meal">
-        <h3>{exercise.name}</h3>
-        {history.data?.best && (
-          <span className="chip">
-            best {displayWeight(history.data.best.weight_kg, units)} {unit} ×{' '}
-            {history.data.best.reps}
-          </span>
-        )}
-      </div>
-
-      {last ? (
-        <p className="entry-sub" style={{ margin: '0 0 8px' }}>
-          Last time ({friendlyDate(last.performed_on)}):{' '}
-          {last.sets
-            .map((s) => `${s.reps}×${displayWeight(s.weight_kg, units)}`)
-            .join(', ') || '—'}
-        </p>
-      ) : (
-        <p className="entry-sub" style={{ margin: '0 0 8px' }}>
-          First time logging this one.
-        </p>
-      )}
-
-      {sets.map((s, i) => (
-        <div className="entry" key={i}>
-          <div className="entry-main">
-            <div className="entry-name">
-              Set {i + 1}: {s.reps} × {displayWeight(s.weight_kg, units)} {unit}
-              {s.is_warmup ? ' (warmup)' : ''}
-            </div>
-          </div>
-          <button className="btn-danger" aria-label={`Remove set ${i + 1}`} onClick={() => onRemoveSet(i)}>
-            ×
-          </button>
-        </div>
-      ))}
-
-      <div className="grid-2" style={{ marginTop: 10 }}>
-        <div className="field">
-          <label htmlFor={`reps-${exercise.id}`}>Reps</label>
-          <input
-            id={`reps-${exercise.id}`}
-            type="number"
-            inputMode="numeric"
-            value={reps}
-            onChange={(e) => setReps(e.target.value)}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor={`weight-${exercise.id}`}>Weight ({unit})</label>
-          <input
-            id={`weight-${exercise.id}`}
-            type="number"
-            inputMode="decimal"
-            step="any"
-            value={weight}
-            onChange={(e) => setWeight(e.target.value)}
-          />
-        </div>
-      </div>
-
-      <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-        <input
-          type="checkbox"
-          checked={warmup}
-          onChange={(e) => setWarmup(e.target.checked)}
-          style={{ width: 'auto' }}
-        />
-        Warmup set (excluded from volume)
-      </label>
-
-      <button
-        className="btn-primary"
-        style={{ width: '100%' }}
-        disabled={!canAdd}
-        onClick={() =>
-          onAddSet({
-            exercise_id: exercise.id,
-            position: 0,
-            reps: Number(reps),
-            weight_kg: storeWeight(Number(weight), units),
-            rpe: null,
-            is_warmup: warmup ? 1 : 0,
-          })
-        }
-      >
-        + Add set
-      </button>
-    </div>
-  );
-}
-
-function ExercisePicker({
-  onPick,
-  onClose,
-}: {
-  onPick: (ex: Exercise) => void;
-  onClose: () => void;
-}) {
-  const qc = useQueryClient();
-  const [q, setQ] = useState('');
-  const list = useQuery({ queryKey: ['exercises', q], queryFn: () => api.exercises(q) });
-
-  const create = useMutation({
-    mutationFn: () => api.createExercise(q.trim(), 'other'),
-    onSuccess: (ex) => {
-      void qc.invalidateQueries({ queryKey: ['exercises'] });
-      onPick(ex);
-    },
-  });
-
-  const exact = list.data?.some((e) => e.name.toLowerCase() === q.trim().toLowerCase());
-
-  return (
-    <div className="card">
-      <div className="meal">
-        <h3>Pick an exercise</h3>
-        <button className="btn-ghost" onClick={onClose}>
-          Close
-        </button>
-      </div>
-
-      <input
-        type="search"
-        placeholder="Search or type a new one…"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        autoFocus
-        aria-label="Search exercises"
-      />
-
-      {list.isLoading && <Spinner />}
-
-      {q.trim() && !exact && (
-        <button
-          className="btn-primary"
-          style={{ width: '100%', marginTop: 10 }}
-          disabled={create.isPending}
-          onClick={() => create.mutate()}
-        >
-          + Create “{q.trim()}”
-        </button>
-      )}
-
-      {list.data?.map((ex) => (
-        <button
-          key={ex.id}
-          className="result"
-          style={{ paddingLeft: 0, paddingRight: 0 }}
-          onClick={() => onPick(ex)}
-        >
-          <div className="entry-main">
-            <div className="entry-name">{ex.name}</div>
-            <div className="entry-sub">
-              {ex.last_performed_on ? `last ${friendlyDate(ex.last_performed_on)}` : 'never done'}
-            </div>
-          </div>
-        </button>
-      ))}
-    </div>
   );
 }
 
