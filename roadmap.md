@@ -50,11 +50,12 @@ would have changed that, and it is unavailable without admin.
 Today a logged workout can only be created or deleted — a typo in a set means deleting the
 whole workout and re-entering it.
 
-The server side already exists: `PUT /api/workouts/:id` (`server/src/routes/training.ts:210`)
-replaces a workout's sets. The gap is entirely in the web app:
+Both halves of the plumbing already exist: `PUT /api/workouts/:id`
+(`server/src/routes/training.ts:210`) replaces a workout's sets, and `api.updateWorkout`
+(`web/src/api.ts:248`) calls it. An earlier version of this entry claimed the api client had no
+`updateWorkout` — that was wrong, it was there all along. The gap is only the UI:
 
-- `web/src/api.ts` has `createWorkout` and `deleteWorkout`, but no `updateWorkout`.
-- `web/src/routes/Train.tsx` has no edit flow — only the create form and a delete button.
+- `web/src/routes/Train.tsx` never calls `api.updateWorkout`; it creates and deletes only.
 
 So the work is an `updateWorkout` entry in the api client plus an edit path in `Train.tsx`,
 most naturally by reusing the existing set-entry form pre-filled with the workout's sets.
@@ -63,6 +64,18 @@ Worth deciding when starting: whether editing a workout's date moves it between 
 what happens to the PR history in `GET /api/exercises/:id/history` when a set is edited
 down. Unlike the food log, workouts are not snapshot data, so editing one genuinely rewrites
 what the history shows.
+
+## Lifting splits — designed, ready to build
+
+Choose a split (PPL, Upper/Lower, Bro split, PPL+UL), pick the starting day, and have each
+session load its planned lifts at 3x10 with the weight pre-filled from last time; the next
+session defaults to the next day in rotation. Designed in
+[design-lifting-splits.md](design-lifting-splits.md), with the four shaping decisions settled:
+edits change the plan, weight defaults to last used, presets are seed data copied on selection,
+and "next" comes from the last logged session rather than the calendar.
+
+Three new tables (`splits`, `split_days`, `split_day_exercises`), five routes, a new
+`Splits.tsx`, and a `seed` prop on `WorkoutBuilder`. No change to `workouts` or `workout_sets`.
 
 ## Organise exercises by muscle group
 
