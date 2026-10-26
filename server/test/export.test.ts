@@ -85,6 +85,7 @@ describe('export', () => {
     for (const table of [
       'foods', 'recipes', 'recipe_items', 'food_log', 'weight_log',
       'measurements', 'exercises', 'workouts', 'workout_sets', 'cardio_log', 'targets',
+      'splits', 'split_days', 'split_day_exercises',
     ]) {
       expect(body).toHaveProperty(table);
     }

@@ -9,6 +9,7 @@ import { logRoutes } from './routes/log.js';
 import { recipeRoutes } from './routes/recipes.js';
 import { bodyRoutes } from './routes/body.js';
 import { trainingRoutes } from './routes/training.js';
+import { splitRoutes } from './routes/splits.js';
 import { statsRoutes } from './routes/stats.js';
 import { exportRoutes, makeBackup } from './routes/export.js';
 import { targetRoutes } from './routes/targets.js';
@@ -47,6 +48,7 @@ export async function buildApp(opts: BuildOptions = {}): Promise<
   recipeRoutes(app, db);
   bodyRoutes(app, db);
   trainingRoutes(app, db);
+  splitRoutes(app, db);
   statsRoutes(app, db);
   exportRoutes(app, db, opts.dbPath ?? DB_PATH);
   targetRoutes(app, db);

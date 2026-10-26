@@ -22,6 +22,9 @@ const TABLES = [
   'workouts',
   'workout_sets',
   'cardio_log',
+  'splits',
+  'split_days',
+  'split_day_exercises',
   'targets',
 ] as const;
 

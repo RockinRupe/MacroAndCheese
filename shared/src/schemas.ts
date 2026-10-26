@@ -146,6 +146,54 @@ export const workoutInputSchema = z.object({
 });
 export type WorkoutInput = z.infer<typeof workoutInputSchema>;
 
+/** The planned default for a lift: 3 x 10. Used by the zod defaults and the web seed. */
+export const DEFAULT_TARGET_SETS = 3;
+export const DEFAULT_TARGET_REPS = 10;
+
+export const splitPresetKeySchema = z.enum(['ppl', 'upper_lower', 'bro', 'ppl_ul']);
+export type SplitPresetKey = z.infer<typeof splitPresetKeySchema>;
+
+const splitDayNameSchema = z.string().trim().min(1).max(60);
+
+/**
+ * Either copy a preset, or start a custom split from a list of day names (no lifts yet).
+ * start_day rotates the days so the chosen one is position 0. Choosing a starting day is
+ * really just reordering.
+ */
+export const splitCreateSchema = z.union([
+  z.object({
+    preset: splitPresetKeySchema,
+    start_day: z.number().int().nonnegative().default(0),
+  }),
+  z.object({
+    name: z.string().trim().min(1).max(120),
+    days: z.array(splitDayNameSchema).min(1).max(14),
+    start_day: z.number().int().nonnegative().default(0),
+  }),
+]);
+export type SplitCreateInput = z.infer<typeof splitCreateSchema>;
+
+/** Replaces a day's planned lifts wholesale. Array order is the position. */
+export const splitDayExercisesInputSchema = z.object({
+  exercises: z
+    .array(
+      z.object({
+        exercise_id: z.number().int(),
+        target_sets: z.number().int().positive().max(20).default(DEFAULT_TARGET_SETS),
+        target_reps: z.number().int().positive().max(100).default(DEFAULT_TARGET_REPS),
+      }),
+    )
+    .max(30)
+    .refine((xs) => new Set(xs.map((x) => x.exercise_id)).size === xs.length, {
+      message: 'an exercise can appear only once per day',
+    }),
+});
+
+/** A full permutation of the split's day ids, in the new rotation order. */
+export const splitDayOrderSchema = z.object({
+  day_ids: z.array(z.number().int()).min(1),
+});
+
 export const cardioInputSchema = z.object({
   performed_on: dateStr,
   activity: z.string().trim().min(1).max(80),

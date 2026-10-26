@@ -65,17 +65,29 @@ what happens to the PR history in `GET /api/exercises/:id/history` when a set is
 down. Unlike the food log, workouts are not snapshot data, so editing one genuinely rewrites
 what the history shows.
 
-## Lifting splits — designed, ready to build
+## Lifting splits — server built, web still to do
 
 Choose a split (PPL, Upper/Lower, Bro split, PPL+UL), pick the starting day, and have each
 session load its planned lifts at 3x10 with the weight pre-filled from last time; the next
 session defaults to the next day in rotation. Designed in
-[design-lifting-splits.md](design-lifting-splits.md), with the four shaping decisions settled:
-edits change the plan, weight defaults to last used, presets are seed data copied on selection,
-and "next" comes from the last logged session rather than the calendar.
+[design-lifting-splits.md](design-lifting-splits.md), planned in
+[plan-lifting-splits.md](plan-lifting-splits.md).
 
-Three new tables (`splits`, `split_days`, `split_day_exercises`), five routes, a new
-`Splits.tsx`, and a `seed` prop on `WorkoutBuilder`. No change to `workouts` or `workout_sets`.
+**Built:** migration `003_lifting_splits.sql`, presets, the split routes, and
+`GET /api/training/next` (`server/src/routes/splits.ts`), with tests in
+`server/test/splits.test.ts`.
+
+**Still to do (web, planned separately):** `WorkoutBuilder` extraction with a `seed` prop,
+`api.ts` additions, Train wiring, a `Splits.tsx` page, and a manual phone check.
+
+Known gaps in the built part:
+
+- Reactivating a previous split (old splits are kept with `is_active = 0`, no UI).
+- Renaming a split or its days.
+- Adding or removing days on an existing split.
+- Editing target sets and reps from the UI (the column and route support it).
+- Day names must be unique within a split (case-insensitive), so a six-day PPL x 2 with
+  repeated names is not possible.
 
 ## Organise exercises by muscle group
 
