@@ -166,6 +166,7 @@ export interface SplitDayExercise {
   position: number;
   target_sets: number;
   target_reps: number;
+  target_reps_max: number | null;
 }
 
 export interface SplitDay {
@@ -185,10 +186,28 @@ export interface Split {
   days: SplitDay[];
 }
 
+/** A lift as a preset ships it, before it is copied into a split. */
+export interface PresetLift {
+  name: string;
+  target_sets: number;
+  target_reps: number;
+  target_reps_max: number | null;
+}
+
 export interface SplitPreset {
   key: string;
   name: string;
-  days: { name: string; exercises: string[] }[];
+  days: { name: string; exercises: PresetLift[] }[];
+}
+
+/** A row in the "previous splits" list: enough to recognise one, not the whole plan. */
+export interface SplitSummary {
+  id: number;
+  name: string;
+  preset: string | null;
+  is_active: number;
+  created_at: string;
+  days: string[];
 }
 
 /** One planned lift, ready to log. last_weight_kg is kg and null when never done. */
@@ -197,6 +216,7 @@ export interface PlannedLift {
   position: number;
   target_sets: number;
   target_reps: number;
+  target_reps_max: number | null;
   last_weight_kg: number | null;
 }
 
@@ -317,6 +337,8 @@ export const api = {
 
   splitPresets: () => request<SplitPreset[]>('/splits/presets'),
   activeSplit: () => request<{ split: Split | null }>('/splits/active'),
+  splits: () => request<SplitSummary[]>('/splits'),
+  activateSplit: (id: number) => send<Split>('PUT', `/splits/${id}/activate`, {}),
   createSplit: (
     input:
       | { preset: string; start_day: number }
@@ -324,7 +346,12 @@ export const api = {
   ) => send<Split>('POST', '/splits', input),
   updateSplitDay: (
     dayId: number,
-    exercises: { exercise_id: number; target_sets: number; target_reps: number }[],
+    exercises: {
+      exercise_id: number;
+      target_sets: number;
+      target_reps: number;
+      target_reps_max: number | null;
+    }[],
   ) => send<SplitDay>('PUT', `/splits/days/${dayId}`, { exercises }),
   reorderSplitDays: (splitId: number, dayIds: number[]) =>
     send<Split>('PUT', `/splits/${splitId}/order`, { day_ids: dayIds }),

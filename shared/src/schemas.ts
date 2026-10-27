@@ -181,6 +181,10 @@ export const splitDayExercisesInputSchema = z.object({
         exercise_id: z.number().int(),
         target_sets: z.number().int().positive().max(20).default(DEFAULT_TARGET_SETS),
         target_reps: z.number().int().positive().max(100).default(DEFAULT_TARGET_REPS),
+        // Top of a rep range ("6-10"); null for a flat target. Never below target_reps.
+        target_reps_max: z.number().int().positive().max(100).nullish().default(null),
+      }).refine((x) => x.target_reps_max === null || x.target_reps_max >= x.target_reps, {
+        message: "target_reps_max must not be below target_reps",
       }),
     )
     .max(30)

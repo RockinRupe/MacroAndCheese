@@ -11,6 +11,7 @@ import {
   type UnitSystem,
 } from '@shared/index.js';
 import { ErrorNote, Spinner } from './Feedback.js';
+import { targetLabel } from '../format.js';
 
 export type Draft = Omit<WorkoutSet, 'id'>;
 
@@ -33,6 +34,8 @@ function seedSets(seed: Seed): Draft[] {
       : Array.from({ length: x.target_sets }, () => ({
           exercise_id: x.exercise.id,
           position: 0,
+          // The bottom of a rep range: the number you have committed to, which you then edit
+          // up if the set went better than that.
           reps: x.target_reps,
           weight_kg: x.last_weight_kg as number,
           rpe: null,
@@ -87,6 +90,7 @@ export function WorkoutBuilder({
               exercise_id: ex.id,
               target_sets: was?.target_sets ?? DEFAULT_TARGET_SETS,
               target_reps: was?.target_reps ?? DEFAULT_TARGET_REPS,
+              target_reps_max: was?.target_reps_max ?? null,
             };
           }),
         );
@@ -127,6 +131,7 @@ export function WorkoutBuilder({
           key={ex.id}
           exercise={ex}
           units={units}
+          target={seed?.exercises.find((x) => x.exercise.id === ex.id)}
           sets={sets.filter((s) => s.exercise_id === ex.id)}
           onAddSet={(set) => setSets((cur) => [...cur, set])}
           onRemoveExercise={() => {
@@ -173,6 +178,7 @@ export function WorkoutBuilder({
 function ExerciseBlock({
   exercise,
   units,
+  target,
   sets,
   onAddSet,
   onRemoveSet,
@@ -180,6 +186,7 @@ function ExerciseBlock({
 }: {
   exercise: Exercise;
   units: UnitSystem;
+  target?: PlannedLift;
   sets: Draft[];
   onAddSet: (set: Draft) => void;
   onRemoveSet: (idx: number) => void;
@@ -214,6 +221,7 @@ function ExerciseBlock({
     <div className="card">
       <div className="meal">
         <h3>{exercise.name}</h3>
+        {target && <span className="chip">{targetLabel(target)}</span>}
         {history.data?.best && (
           <span className="chip">
             best {displayWeight(history.data.best.weight_kg, units)} {unit} ×{' '}

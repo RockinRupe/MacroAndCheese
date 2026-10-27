@@ -1,10 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '../db.js';
 import { HttpError, badRequest, notFound, parse } from '../errors.js';
-import { SPLIT_PRESETS, findPreset } from '../splitPresets.js';
+import { SPLIT_PRESETS, findPreset, type PresetDay } from '../splitPresets.js';
 import {
-  DEFAULT_TARGET_REPS,
-  DEFAULT_TARGET_SETS,
   splitCreateSchema,
   splitDayExercisesInputSchema,
   splitDayOrderSchema,
@@ -30,6 +28,7 @@ interface PlannedRow {
   position: number;
   target_sets: number;
   target_reps: number;
+  target_reps_max: number | null;
   name: string; // joined from exercises
   category: string;
   is_archived: 0 | 1;
@@ -104,7 +103,7 @@ export function splitRoutes(app: FastifyInstance, db: Db) {
 
     let name: string;
     let presetKey: string | null;
-    let sourceDays: { name: string; exercises: string[] }[];
+    let sourceDays: PresetDay[];
     if ('preset' in input) {
       const preset = findPreset(input.preset);
       name = preset.name;
@@ -136,21 +135,22 @@ export function splitRoutes(app: FastifyInstance, db: Db) {
           'INSERT INTO split_days (split_id, name, position) VALUES (?, ?, ?)',
           [splitId, day.name, i],
         );
-        day.exercises.forEach((exerciseName, j) => {
+        day.exercises.forEach((lift, j) => {
           const exercise = db.get<{ id: number }>('SELECT id FROM exercises WHERE name = ?', [
-            exerciseName,
+            lift.name,
           ]);
           // Shipped data is wrong, not the request: fail loudly and roll everything back.
           if (!exercise) {
             throw new HttpError(
               500,
-              `split preset "${presetKey}" names an exercise that does not exist: "${exerciseName}"`,
+              `split preset "${presetKey}" names an exercise that does not exist: "${lift.name}"`,
             );
           }
           db.run(
-            `INSERT INTO split_day_exercises (split_day_id, exercise_id, position, target_sets, target_reps)
-             VALUES (?, ?, ?, ?, ?)`,
-            [dayId, exercise.id, j, DEFAULT_TARGET_SETS, DEFAULT_TARGET_REPS],
+            `INSERT INTO split_day_exercises
+               (split_day_id, exercise_id, position, target_sets, target_reps, target_reps_max)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            [dayId, exercise.id, j, lift.target_sets, lift.target_reps, lift.target_reps_max],
           );
         });
       });
@@ -165,6 +165,28 @@ export function splitRoutes(app: FastifyInstance, db: Db) {
   app.get('/api/splits/active', async () => {
     const active = activeSplit(db);
     return { split: active ? getSplit(db, active.id) : null };
+  });
+
+  /**
+   * Every split, newest first, with just enough to list them: switching back to an earlier
+   * one is a real need, and the plan it carries is the one that was edited, not the preset.
+   */
+  app.get('/api/splits', async () =>
+    db
+      .all<SplitRow>('SELECT * FROM splits ORDER BY is_active DESC, created_at DESC, id DESC')
+      .map((s) => ({ ...s, days: daysOf(db, s.id).map((d) => d.name) })),
+  );
+
+  /** Make an earlier split current again. Nothing is copied or lost either way. */
+  app.put('/api/splits/:id/activate', async (req) => {
+    const id = Number((req.params as { id: string }).id);
+    getSplit(db, id); // 404s if it does not exist
+    db.tx(() => {
+      // The partial unique index allows one active row, so stand down first.
+      db.run('UPDATE splits SET is_active = 0 WHERE is_active = 1');
+      db.run('UPDATE splits SET is_active = 1 WHERE id = ?', [id]);
+    });
+    return getSplit(db, id);
   });
 
   /** Editing a day edits the plan: the lifts are replaced wholesale. */
@@ -183,9 +205,10 @@ export function splitRoutes(app: FastifyInstance, db: Db) {
       db.run('DELETE FROM split_day_exercises WHERE split_day_id = ?', [id]);
       input.exercises.forEach((x, position) => {
         db.run(
-          `INSERT INTO split_day_exercises (split_day_id, exercise_id, position, target_sets, target_reps)
-           VALUES (?, ?, ?, ?, ?)`,
-          [id, x.exercise_id, position, x.target_sets, x.target_reps],
+          `INSERT INTO split_day_exercises
+             (split_day_id, exercise_id, position, target_sets, target_reps, target_reps_max)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          [id, x.exercise_id, position, x.target_sets, x.target_reps, x.target_reps_max],
         );
       });
     });
@@ -266,6 +289,7 @@ export function splitRoutes(app: FastifyInstance, db: Db) {
           position: x.position,
           target_sets: x.target_sets,
           target_reps: x.target_reps,
+          target_reps_max: x.target_reps_max,
           last_weight_kg: lastWeightKg(db, x.exercise_id),
         })),
       },

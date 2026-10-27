@@ -52,6 +52,9 @@ export default function PlannedSession({ onStart }: { onStart: (seed: Seed) => v
       <p className="entry-sub" style={{ margin: '0 0 8px' }}>
         {summary || 'No lifts planned for this day.'}
       </p>
+      <p className="entry-sub" style={{ margin: '0 0 8px' }}>
+        {split.name} · <Link to="/splits">change split</Link>
+      </p>
       {last_logged && (
         <p className="entry-sub" style={{ margin: '0 0 8px' }}>
           Last logged {lastDay ? `${lastDay.name} ` : ''}

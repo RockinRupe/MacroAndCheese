@@ -68,7 +68,8 @@ what the history shows.
 ## Lifting splits — built
 
 Choose a split (PPL, Upper/Lower, Bro split, PPL+UL), pick the starting day, and have each
-session load its planned lifts at 3x10 with the weight pre-filled from last time; the next
+session load its planned lifts at their target sets and reps with the weight pre-filled from
+last time; the next
 session defaults to the next day in rotation. Designed in
 [design-lifting-splits.md](design-lifting-splits.md), planned in
 [plan-lifting-splits.md](plan-lifting-splits.md).
@@ -82,12 +83,20 @@ extracted to `web/src/components/` with a `seed` prop and remove-exercise, `Plan
 Train, a `/splits` page linked from Settings, and plan write-back on save. Still wants the manual
 phone check in section 7 of the web plan.
 
+**Per-lift targets and switching** (migration `004_rep_ranges.sql`): a planned lift carries its
+own sets and an optional rep range (`target_reps_max`), so PPL+UL ships the owner's real routine
+rather than a uniform 3x10. `GET /api/splits` and `PUT /api/splits/:id/activate` make every
+split switchable from the Splits page, and Train links to it.
+
 Known gaps:
 
-- Reactivating a previous split (old splits are kept with `is_active = 0`, no UI).
 - Renaming a split or its days.
 - Adding or removing days on an existing split.
-- Editing target sets and reps from the UI (the column and route support it).
+- Editing target sets, reps or the rep range from the UI (the columns and route support it).
+- A seeded set row cannot be edited in place, only removed and re-added, which is more
+  friction now that a target can be a range.
+- Changing a preset does not change splits already created from it; start a fresh one to
+  pick up the new lifts.
 - Day names must be unique within a split (case-insensitive), so a six-day PPL x 2 with
   repeated names is not possible.
 

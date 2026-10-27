@@ -73,9 +73,9 @@ describe('presets', () => {
   it('only names exercises that exist in the seeded library', () => {
     for (const preset of SPLIT_PRESETS) {
       for (const day of preset.days) {
-        for (const name of day.exercises) {
-          const row = app.db.get('SELECT id FROM exercises WHERE name = ?', [name]);
-          expect(row, `${preset.key} / ${day.name}: ${name}`).toBeDefined();
+        for (const lift of day.exercises) {
+          const row = app.db.get('SELECT id FROM exercises WHERE name = ?', [lift.name]);
+          expect(row, `${preset.key} / ${day.name}: ${lift.name}`).toBeDefined();
         }
       }
     }
@@ -365,5 +365,151 @@ describe('last_weight_kg', () => {
   it('counts a set logged under any workout name', async () => {
     await logDay('2026-03-01', 'Something else', [{ exercise: 'Bench Press', reps: 5, kg: 80 }]);
     expect(await benchWeight()).toBe(80);
+  });
+});
+
+describe('per-lift targets', () => {
+  it('copies the PPL+UL routine with its own sets and rep ranges', async () => {
+    await createSplit({ preset: 'ppl_ul' });
+    const split = await active();
+    expect(split.days.map((d: Any) => d.name)).toEqual([
+      'Push',
+      'Pull',
+      'Legs',
+      'Upper',
+      'Lower',
+    ]);
+
+    const push = dayByName(split, 'Push');
+    expect(push.exercises.map((x: Any) => x.name)).toEqual([
+      'Bench Press',
+      'Dumbbell Shoulder Press',
+      'Low Cable Fly Crossover',
+      'Dumbbell Triceps Extension',
+      'Cable Tricep Pushdown',
+    ]);
+    expect(push.exercises[0]).toMatchObject({
+      target_sets: 3,
+      target_reps: 6,
+      target_reps_max: 10,
+    });
+
+    // The two places the routine departs from three sets.
+    const upper = dayByName(split, 'Upper');
+    expect(upper.exercises.at(-1)).toMatchObject({
+      name: 'Push-Up',
+      target_sets: 2,
+      target_reps: 12,
+      target_reps_max: 20,
+    });
+    const lower = dayByName(split, 'Lower');
+    expect(lower.exercises.at(-1)).toMatchObject({
+      name: 'Cable Crunch',
+      target_sets: 4,
+      target_reps: 12,
+      target_reps_max: 15,
+    });
+  });
+
+  it('leaves a flat target null rather than repeating the rep count', async () => {
+    await createSplit({ preset: 'ppl' });
+    for (const day of (await active()).days) {
+      for (const x of day.exercises) {
+        expect(x).toMatchObject({ target_sets: 3, target_reps: 10, target_reps_max: null });
+      }
+    }
+  });
+
+  it('carries the range through to the planned session', async () => {
+    await createSplit({ preset: 'ppl_ul' });
+    const bench = (await next()).day.exercises[0];
+    expect(bench).toMatchObject({ target_sets: 3, target_reps: 6, target_reps_max: 10 });
+  });
+
+  it('keeps a range when a day is edited, and defaults it to null', async () => {
+    await createSplit({ preset: 'ppl_ul' });
+    const push = dayByName(await active(), 'Push');
+    const res = await app.inject({
+      method: 'PUT',
+      url: `/api/splits/days/${push.id}`,
+      payload: {
+        exercises: [
+          { exercise_id: exerciseId('Bench Press'), target_sets: 3, target_reps: 6, target_reps_max: 10 },
+          { exercise_id: exerciseId('Dip'), target_sets: 3, target_reps: 12 },
+        ],
+      },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().exercises).toMatchObject([
+      { name: 'Bench Press', target_reps: 6, target_reps_max: 10 },
+      { name: 'Dip', target_reps: 12, target_reps_max: null },
+    ]);
+  });
+
+  it('rejects a range that runs backwards', async () => {
+    await createSplit({ preset: 'ppl_ul' });
+    const push = dayByName(await active(), 'Push');
+    const res = await app.inject({
+      method: 'PUT',
+      url: `/api/splits/days/${push.id}`,
+      payload: {
+        exercises: [
+          { exercise_id: exerciseId('Dip'), target_sets: 3, target_reps: 12, target_reps_max: 8 },
+        ],
+      },
+    });
+    expect(res.statusCode).toBe(400);
+  });
+});
+
+describe('switching splits', () => {
+  it('lists every split with the active one first', async () => {
+    await createSplit({ preset: 'ppl' });
+    await createSplit({ preset: 'upper_lower' });
+    const list = (await app.inject({ url: '/api/splits' })).json();
+    expect(list).toHaveLength(2);
+    expect(list[0]).toMatchObject({ name: 'Upper / Lower', is_active: 1 });
+    expect(list[0].days).toEqual(['Upper', 'Lower']);
+    expect(list[1]).toMatchObject({ name: 'Push / Pull / Legs', is_active: 0 });
+  });
+
+  it('brings an earlier split back, with the lifts it was edited to have', async () => {
+    const ppl = await createSplit({ preset: 'ppl' });
+    const push = dayByName(ppl, 'Push');
+    await app.inject({
+      method: 'PUT',
+      url: `/api/splits/days/${push.id}`,
+      payload: { exercises: [{ exercise_id: exerciseId('Dip'), target_sets: 5, target_reps: 8 }] },
+    });
+    await createSplit({ preset: 'upper_lower' });
+
+    const res = await app.inject({ method: 'PUT', url: `/api/splits/${ppl.id}/activate` });
+    expect(res.statusCode).toBe(200);
+
+    const back = await active();
+    expect(back.id).toBe(ppl.id);
+    expect(dayByName(back, 'Push').exercises).toMatchObject([
+      { name: 'Dip', target_sets: 5, target_reps: 8 },
+    ]);
+    expect(app.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM splits WHERE is_active = 1')!.n).toBe(1);
+  });
+
+  it('is a no-op on the split that is already active', async () => {
+    const ppl = await createSplit({ preset: 'ppl' });
+    expect((await app.inject({ method: 'PUT', url: `/api/splits/${ppl.id}/activate` })).statusCode).toBe(200);
+    expect((await active()).id).toBe(ppl.id);
+  });
+
+  it('404s on a split that does not exist', async () => {
+    expect((await app.inject({ method: 'PUT', url: '/api/splits/999/activate' })).statusCode).toBe(404);
+  });
+
+  it('restarts the rotation from the reactivated split, not the one in between', async () => {
+    const ppl = await createSplit({ preset: 'ppl' });
+    await logDay('2026-03-01', 'Push');
+    await createSplit({ preset: 'upper_lower' });
+    await app.inject({ method: 'PUT', url: `/api/splits/${ppl.id}/activate` });
+    // The Push session predates neither split, but it was logged under this one.
+    expect((await next()).day.name).toBe('Pull');
   });
 });
