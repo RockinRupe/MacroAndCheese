@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, type Exercise, type PlannedLift, type WorkoutSet } from '../api.js';
+import { api, type Exercise, type ExerciseHistory, type PlannedLift } from '../api.js';
 import {
   DEFAULT_TARGET_REPS,
   DEFAULT_TARGET_SETS,
@@ -13,8 +13,6 @@ import {
 import { ErrorNote, Spinner } from './Feedback.js';
 import { targetLabel } from '../format.js';
 
-export type Draft = Omit<WorkoutSet, 'id'>;
-
 /** A planned split day to start from. Weights in `exercises` are kg, as everywhere in state. */
 export interface Seed {
   dayId: number;
@@ -23,25 +21,62 @@ export interface Seed {
 }
 
 /**
- * One draft row per target set. Where the lift has never been done there is nothing honest to
- * prefill: a 0 kg row would log real sets, so the card appears empty and the owner types it.
- * last_weight_kg is kg and so is Draft.weight_kg, so this is a straight copy.
+ * One set as it is being logged. A planned session starts with none of these: the plan is a
+ * list of sets to tap as you start them, not a pre-filled log, so what gets saved is what was
+ * actually done, in the order it was done.
+ *
+ * `reps` and `weight` stay strings, and `weight` stays in the owner's display unit, because
+ * these are live inputs — a cleared field or a half-typed "22." is not a number yet. Both
+ * convert once, on save, which keeps this the only place a typed weight becomes kg.
+ *
+ * `key` is a stable React identity across edits and removals; `position` is the array index at
+ * save time, so the stored order is the tap order.
  */
-function seedSets(seed: Seed): Draft[] {
-  return seed.exercises.flatMap((x) =>
-    x.last_weight_kg === null
-      ? []
-      : Array.from({ length: x.target_sets }, () => ({
-          exercise_id: x.exercise.id,
-          position: 0,
-          // The bottom of a rep range: the number you have committed to, which you then edit
-          // up if the set went better than that.
-          reps: x.target_reps,
-          weight_kg: x.last_weight_kg as number,
-          rpe: null,
-          is_warmup: 0 as const,
-        })),
-  );
+interface Row {
+  key: number;
+  exercise_id: number;
+  reps: string;
+  weight: string;
+  is_warmup: 0 | 1;
+}
+
+/** Monotonic per page load. Only ever compared for equality, never stored. */
+let nextKey = 1;
+
+const rowValid = (r: Row): boolean =>
+  Number(r.reps) > 0 && r.weight !== '' && Number(r.weight) >= 0;
+
+/**
+ * What a tapped set starts out holding. Working set N of today is filled from working set N of
+ * last session, so anyone who ramps or drops weight across sets gets their real numbers back
+ * rather than N copies of the top set; warmups are skipped because they are not part of the
+ * plan's count. Falls back to last session's final working set (an extra set beyond the plan),
+ * then to the plan's target reps with no weight, then to blank — there is nothing honest to
+ * prefill for a lift never done before, and a 0 kg row would log a real set.
+ */
+function prefill(
+  index: number,
+  units: UnitSystem,
+  last: ExerciseHistory['last'],
+  target?: PlannedLift,
+): { reps: string; weight: string } {
+  const working = last?.sets.filter((s) => !s.is_warmup) ?? [];
+  const from = working[index] ?? working[working.length - 1];
+  if (from) {
+    return { reps: String(from.reps), weight: String(displayWeight(from.weight_kg, units)) };
+  }
+  if (target) {
+    return {
+      // The bottom of a rep range: the number you have committed to, which you then edit up
+      // if the set went better than that.
+      reps: String(target.target_reps),
+      weight:
+        target.last_weight_kg === null
+          ? ''
+          : String(displayWeight(target.last_weight_kg, units)),
+    };
+  }
+  return { reps: '', weight: '' };
 }
 
 export function WorkoutBuilder({
@@ -63,7 +98,7 @@ export function WorkoutBuilder({
   // against split day names, so a planned session saved without it breaks "what's next".
   const [name, setName] = useState(seed?.dayName ?? '');
   const [picked, setPicked] = useState<Exercise[]>(() => seed?.exercises.map((x) => x.exercise) ?? []);
-  const [sets, setSets] = useState<Draft[]>(() => (seed ? seedSets(seed) : []));
+  const [rows, setRows] = useState<Row[]>([]);
   const [picking, setPicking] = useState(!seed);
 
   const save = useMutation({
@@ -71,7 +106,14 @@ export function WorkoutBuilder({
       await api.createWorkout({
         performed_on: date,
         name: name.trim() || null,
-        sets: sets.map((s, i) => ({ ...s, position: i })),
+        sets: rows.map((r, i) => ({
+          exercise_id: r.exercise_id,
+          position: i,
+          reps: Number(r.reps),
+          weight_kg: storeWeight(Number(r.weight), units),
+          rpe: null,
+          is_warmup: r.is_warmup,
+        })),
       });
 
       // Write the exercise list back to the plan, but only after the session is safely saved
@@ -111,6 +153,10 @@ export function WorkoutBuilder({
     setPicking(false);
   };
 
+  const unit = weightLabel(units);
+  const nameOf = (id: number) => picked.find((p) => p.id === id)?.name ?? '';
+  const ready = rows.length > 0 && rows.every(rowValid);
+
   return (
     <>
       <div className="card">
@@ -126,27 +172,51 @@ export function WorkoutBuilder({
         </div>
       </div>
 
+      <div className="card">
+        <div className="meal">
+          <h3>Sets logged</h3>
+          <span className="chip">{rows.length}</span>
+        </div>
+        {rows.length === 0 ? (
+          <p className="entry-sub" style={{ margin: 0 }}>
+            {picked.length > 0
+              ? 'Tap a set below as you start it; it lands here to fill in.'
+              : 'Add an exercise to get started.'}
+          </p>
+        ) : (
+          rows.map((r, i) => (
+            <SetRow
+              key={r.key}
+              n={i + 1}
+              label={nameOf(r.exercise_id)}
+              row={r}
+              unit={unit}
+              onChange={(patch) =>
+                setRows((cur) => cur.map((x) => (x.key === r.key ? { ...x, ...patch } : x)))
+              }
+              onRemove={() => setRows((cur) => cur.filter((x) => x.key !== r.key))}
+            />
+          ))
+        )}
+      </div>
+
       {picked.map((ex) => (
         <ExerciseBlock
           key={ex.id}
           exercise={ex}
           units={units}
           target={seed?.exercises.find((x) => x.exercise.id === ex.id)}
-          sets={sets.filter((s) => s.exercise_id === ex.id)}
-          onAddSet={(set) => setSets((cur) => [...cur, set])}
+          // Warmups do not pay off the plan: three working sets are still owed after one.
+          done={rows.filter((r) => r.exercise_id === ex.id && !r.is_warmup).length}
+          onAddSet={(fill) =>
+            setRows((cur) => [
+              ...cur,
+              { key: nextKey++, exercise_id: ex.id, is_warmup: 0, ...fill },
+            ])
+          }
           onRemoveExercise={() => {
             setPicked((cur) => cur.filter((p) => p.id !== ex.id));
-            setSets((cur) => cur.filter((s) => s.exercise_id !== ex.id));
-          }}
-          onRemoveSet={(idx) => {
-            let seen = -1;
-            setSets((cur) =>
-              cur.filter((s) => {
-                if (s.exercise_id !== ex.id) return true;
-                seen += 1;
-                return seen !== idx;
-              }),
-            );
+            setRows((cur) => cur.filter((r) => r.exercise_id !== ex.id));
           }}
         />
       ))}
@@ -161,13 +231,21 @@ export function WorkoutBuilder({
 
       <ErrorNote error={save.error} />
 
+      {rows.length > 0 && !ready && (
+        <p className="entry-sub" style={{ margin: '12px 16px 0' }}>
+          Every set needs reps and a weight before this can save.
+        </p>
+      )}
+
       <div className="btn-row">
         <button
           className="btn-primary"
-          disabled={sets.length === 0 || save.isPending}
+          disabled={!ready || save.isPending}
           onClick={() => save.mutate()}
         >
-          {save.isPending ? 'Saving…' : `Save workout (${sets.length} sets)`}
+          {save.isPending
+            ? 'Saving…'
+            : `Save workout (${rows.length} set${rows.length === 1 ? '' : 's'})`}
         </button>
         <button onClick={onCancel}>Cancel</button>
       </div>
@@ -175,21 +253,75 @@ export function WorkoutBuilder({
   );
 }
 
+/** One logged set, editable in place. Reps and weight are what actually happened. */
+function SetRow({
+  n,
+  label,
+  row,
+  unit,
+  onChange,
+  onRemove,
+}: {
+  n: number;
+  label: string;
+  row: Row;
+  unit: string;
+  onChange: (patch: Partial<Row>) => void;
+  onRemove: () => void;
+}) {
+  return (
+    <div className="set-row">
+      <div className="set-row-head">
+        <span className="entry-name">
+          {n}. {label}
+        </span>
+        <button
+          className="toggle"
+          aria-pressed={row.is_warmup === 1}
+          onClick={() => onChange({ is_warmup: row.is_warmup ? 0 : 1 })}
+        >
+          Warmup
+        </button>
+      </div>
+      <div className="set-row-fields">
+        <input
+          type="number"
+          inputMode="numeric"
+          aria-label={`Reps, set ${n} (${label})`}
+          value={row.reps}
+          onChange={(e) => onChange({ reps: e.target.value })}
+        />
+        <span className="entry-sub">×</span>
+        <input
+          type="number"
+          inputMode="decimal"
+          step="any"
+          aria-label={`Weight in ${unit}, set ${n} (${label})`}
+          value={row.weight}
+          onChange={(e) => onChange({ weight: e.target.value })}
+        />
+        <span className="entry-sub">{unit}</span>
+        <button className="btn-danger" aria-label={`Remove set ${n}`} onClick={onRemove}>
+          ×
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function ExerciseBlock({
   exercise,
   units,
   target,
-  sets,
+  done,
   onAddSet,
-  onRemoveSet,
   onRemoveExercise,
 }: {
   exercise: Exercise;
   units: UnitSystem;
   target?: PlannedLift;
-  sets: Draft[];
-  onAddSet: (set: Draft) => void;
-  onRemoveSet: (idx: number) => void;
+  done: number;
+  onAddSet: (fill: { reps: string; weight: string }) => void;
   onRemoveExercise: () => void;
 }) {
   const unit = weightLabel(units);
@@ -198,24 +330,10 @@ function ExerciseBlock({
     queryFn: () => api.exerciseHistory(exercise.id),
   });
 
-  const last = history.data?.last;
-  const lastSet = last?.sets[0];
-
-  // Prefill from last session: progressive overload means today usually looks like last
-  // time, give or take a rep. Typing it from scratch every set is the main friction in a
-  // lifting log.
-  const [reps, setReps] = useState('');
-  const [weight, setWeight] = useState('');
-  const [warmup, setWarmup] = useState(false);
-  const [seeded, setSeeded] = useState(false);
-
-  if (!seeded && lastSet) {
-    setSeeded(true);
-    setReps(String(lastSet.reps));
-    setWeight(String(displayWeight(lastSet.weight_kg, units)));
-  }
-
-  const canAdd = Number(reps) > 0 && Number(weight) >= 0 && weight !== '';
+  const last = history.data?.last ?? null;
+  const planned = target?.target_sets ?? 0;
+  // The plan's sets still to start, by 0-based index, so set 2 of 3 knows it is set 2.
+  const waiting = Array.from({ length: Math.max(0, planned - done) }, (_, i) => done + i);
 
   return (
     <div className="card">
@@ -240,9 +358,8 @@ function ExerciseBlock({
       {last ? (
         <p className="entry-sub" style={{ margin: '0 0 8px' }}>
           Last time ({friendlyDate(last.performed_on)}):{' '}
-          {last.sets
-            .map((s) => `${s.reps}×${displayWeight(s.weight_kg, units)}`)
-            .join(', ') || '—'}
+          {last.sets.map((s) => `${s.reps}×${displayWeight(s.weight_kg, units)}`).join(', ') ||
+            '—'}
         </p>
       ) : (
         <p className="entry-sub" style={{ margin: '0 0 8px' }}>
@@ -250,71 +367,47 @@ function ExerciseBlock({
         </p>
       )}
 
-      {sets.map((s, i) => (
-        <div className="entry" key={i}>
-          <div className="entry-main">
-            <div className="entry-name">
-              Set {i + 1}: {s.reps} × {displayWeight(s.weight_kg, units)} {unit}
-              {s.is_warmup ? ' (warmup)' : ''}
-            </div>
+      {waiting.length > 0 ? (
+        <>
+          <p className="entry-sub" style={{ margin: '0 0 6px' }}>
+            Tap each set as you start it
+          </p>
+          <div className="chip-row">
+            {waiting.map((idx) => {
+              const fill = prefill(idx, units, last, target);
+              const numbers =
+                fill.reps && fill.weight ? `${fill.reps} × ${fill.weight} ${unit}` : 'type it in';
+              return (
+                <button
+                  key={idx}
+                  className="chip-btn"
+                  // Read aloud, the two visible lines are not enough: six cards on this
+                  // screen each offer a "Set 1".
+                  aria-label={`Start set ${idx + 1} of ${exercise.name}, ${numbers}`}
+                  onClick={() => onAddSet(fill)}
+                >
+                  <span>Set {idx + 1}</span>
+                  <span className="entry-sub">{numbers}</span>
+                </button>
+              );
+            })}
           </div>
-          <button className="btn-danger" aria-label={`Remove set ${i + 1}`} onClick={() => onRemoveSet(i)}>
-            ×
+        </>
+      ) : (
+        <>
+          {target && (
+            <p className="entry-sub" style={{ margin: '0 0 8px' }}>
+              All {planned} planned sets started.
+            </p>
+          )}
+          <button
+            style={{ width: '100%' }}
+            onClick={() => onAddSet(prefill(done, units, last, target))}
+          >
+            {target ? '+ Extra set' : '+ Add set'}
           </button>
-        </div>
-      ))}
-
-      <div className="grid-2" style={{ marginTop: 10 }}>
-        <div className="field">
-          <label htmlFor={`reps-${exercise.id}`}>Reps</label>
-          <input
-            id={`reps-${exercise.id}`}
-            type="number"
-            inputMode="numeric"
-            value={reps}
-            onChange={(e) => setReps(e.target.value)}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor={`weight-${exercise.id}`}>Weight ({unit})</label>
-          <input
-            id={`weight-${exercise.id}`}
-            type="number"
-            inputMode="decimal"
-            step="any"
-            value={weight}
-            onChange={(e) => setWeight(e.target.value)}
-          />
-        </div>
-      </div>
-
-      <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-        <input
-          type="checkbox"
-          checked={warmup}
-          onChange={(e) => setWarmup(e.target.checked)}
-          style={{ width: 'auto' }}
-        />
-        Warmup set (excluded from volume)
-      </label>
-
-      <button
-        className="btn-primary"
-        style={{ width: '100%' }}
-        disabled={!canAdd}
-        onClick={() =>
-          onAddSet({
-            exercise_id: exercise.id,
-            position: 0,
-            reps: Number(reps),
-            weight_kg: storeWeight(Number(weight), units),
-            rpe: null,
-            is_warmup: warmup ? 1 : 0,
-          })
-        }
-      >
-        + Add set
-      </button>
+        </>
+      )}
     </div>
   );
 }

@@ -68,8 +68,8 @@ what the history shows.
 ## Lifting splits — built
 
 Choose a split (PPL, Upper/Lower, Bro split, PPL+UL), pick the starting day, and have each
-session load its planned lifts at their target sets and reps with the weight pre-filled from
-last time; the next
+session load its planned lifts as a list of sets to tap as you start them, each prefilled from
+the matching set of last session; the next
 session defaults to the next day in rotation. Designed in
 [design-lifting-splits.md](design-lifting-splits.md), planned in
 [plan-lifting-splits.md](plan-lifting-splits.md).
@@ -88,13 +88,20 @@ own sets and an optional rep range (`target_reps_max`), so PPL+UL ships the owne
 rather than a uniform 3x10. `GET /api/splits` and `PUT /api/splits/:id/activate` make every
 split switchable from the Splits page, and Train links to it.
 
+**Tap-to-log sets** replaced the pre-filled session. Starting a planned day no longer drops
+`target_sets` finished rows into the log; the exercise cards list the planned sets as chips you
+tap as you start each one, and a tapped set appears in a "Sets logged" card above, in tap order,
+with reps and weight editable in place. `position` is that order, so a saved session reads back
+the way it was actually performed — supersets and all. Each chip is prefilled from the matching
+working set of last session rather than from one weight for the whole exercise, so a ramp or a
+drop comes back as it was. Warmups do not count against the plan, and an exhausted plan offers
+"+ Extra set".
+
 Known gaps:
 
 - Renaming a split or its days.
 - Adding or removing days on an existing split.
 - Editing target sets, reps or the rep range from the UI (the columns and route support it).
-- A seeded set row cannot be edited in place, only removed and re-added, which is more
-  friction now that a target can be a range.
 - Changing a preset does not change splits already created from it; start a fresh one to
   pick up the new lifts.
 - Day names must be unique within a split (case-insensitive), so a six-day PPL x 2 with
