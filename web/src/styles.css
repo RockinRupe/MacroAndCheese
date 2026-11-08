@@ -306,6 +306,23 @@ select {
   font-size: 16px;
 }
 
+/* iOS Safari draws a date input as a native control: it ignores width: 100% in favour of its
+   own minimum width (pushing it past the edge of a grid cell and out of the card), adds its own
+   height, and centres the value. Strip the native look so it sizes like every other input. */
+input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  /* Pin it to a text input's height (line-height + padding + border): the native control is
+     taller, and without the native look an empty one collapses to its padding. */
+  height: calc(1.45em + 22px);
+}
+
+input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
+
 input:focus,
 select:focus {
   outline: 2px solid var(--accent);
@@ -325,13 +342,15 @@ label {
 
 .grid-2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax(0, …) rather than 1fr: a bare 1fr won't shrink below its content's minimum width,
+     so one wide control (a native date picker) would push its column past the card edge. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
 }
 
 .grid-4 {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
 
