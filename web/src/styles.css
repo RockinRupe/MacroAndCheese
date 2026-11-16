@@ -448,6 +448,36 @@ label {
   line-height: 1.25;
 }
 
+/* An exercise card's heading: the name and its chips together on the left, Remove on the
+   right. The name and chips wrap among themselves, so Remove never drops onto a line alone. */
+.lift-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.lift-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.lift-head h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+/* The sets already logged on this card, between "last time" and what is still to start. */
+.lift-sets {
+  margin-bottom: 10px;
+}
+
 /* One logged set, editable where it sits. */
 .set-row {
   padding: 9px 0;

@@ -90,8 +90,8 @@ split switchable from the Splits page, and Train links to it.
 
 **Tap-to-log sets** replaced the pre-filled session. Starting a planned day no longer drops
 `target_sets` finished rows into the log; the exercise cards list the planned sets as chips you
-tap as you start each one, and a tapped set appears in a "Sets logged" card above, in tap order,
-with reps and weight editable in place. `position` is that order, so a saved session reads back
+tap as you start each one, and a tapped set appears on that same card with reps and weight
+editable in place. `position` is the tap order across all cards, so a saved session reads back
 the way it was actually performed — supersets and all. Each chip is prefilled from the matching
 working set of last session rather than from one weight for the whole exercise, so a ramp or a
 drop comes back as it was. Warmups do not count against the plan, and an exhausted plan offers
