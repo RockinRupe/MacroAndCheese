@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Exercise, type ExerciseHistory, type PlannedLift } from '../api.js';
 import {
@@ -40,8 +40,55 @@ interface Row {
   is_warmup: 0 | 1;
 }
 
-/** Monotonic per page load. Only ever compared for equality, never stored. */
+/** Monotonic per page load, and bumped past any restored draft's keys. Equality only. */
 let nextKey = 1;
+
+/**
+ * The session in progress, kept in localStorage on every edit so it survives switching tabs
+ * (which unmounts Train) and iOS reloading the PWA after it has sat in the background between
+ * sets. One draft at a time, for one date. It is only ever the unsaved form: nothing in it is
+ * converted yet, and saving the workout or cancelling it clears it.
+ */
+export interface Draft {
+  date: string;
+  seed?: Seed;
+  name: string;
+  picked: Exercise[];
+  rows: Row[];
+}
+
+const DRAFT_KEY = 'mac.workoutDraft';
+
+/** Storage can throw (private mode, blocked site data); a missing draft is the safe answer. */
+export function loadDraft(): Draft | null {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw) as Draft;
+    if (typeof d?.date !== 'string' || !Array.isArray(d.picked) || !Array.isArray(d.rows)) {
+      return null;
+    }
+    return d;
+  } catch {
+    return null;
+  }
+}
+
+function saveDraft(d: Draft): void {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+  } catch {
+    // Full or blocked: the session still works, it just won't survive leaving the tab.
+  }
+}
+
+export function clearDraft(): void {
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Nothing to do.
+  }
+}
 
 const rowValid = (r: Row): boolean =>
   Number(r.reps) > 0 && r.weight !== '' && Number(r.weight) >= 0;
@@ -96,10 +143,24 @@ export function WorkoutBuilder({
   // Seeded once, in the initialisers: a later refetch of the plan must not clobber edits in
   // progress. The day's name goes with it — the server's rotation matches workouts.name
   // against split day names, so a planned session saved without it breaks "what's next".
-  const [name, setName] = useState(seed?.dayName ?? '');
-  const [picked, setPicked] = useState<Exercise[]>(() => seed?.exercises.map((x) => x.exercise) ?? []);
-  const [rows, setRows] = useState<Row[]>([]);
-  const [picking, setPicking] = useState(!seed);
+  // A draft for this date wins over the seed: it is the same session, further along.
+  const [restored] = useState(() => {
+    const d = loadDraft();
+    return d?.date === date ? d : null;
+  });
+  const [name, setName] = useState(restored?.name ?? seed?.dayName ?? '');
+  const [picked, setPicked] = useState<Exercise[]>(
+    () => restored?.picked ?? seed?.exercises.map((x) => x.exercise) ?? [],
+  );
+  const [rows, setRows] = useState<Row[]>(() => {
+    for (const r of restored?.rows ?? []) nextKey = Math.max(nextKey, r.key + 1);
+    return restored?.rows ?? [];
+  });
+  const [picking, setPicking] = useState(!seed && picked.length === 0);
+
+  useEffect(() => {
+    saveDraft({ date, seed, name, picked, rows });
+  }, [date, seed, name, picked, rows]);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -224,7 +285,15 @@ export function WorkoutBuilder({
             ? 'Saving…'
             : `Save workout (${rows.length} set${rows.length === 1 ? '' : 's'})`}
         </button>
-        <button onClick={onCancel}>Cancel</button>
+        <button
+          onClick={() => {
+            // Cancel now throws away something that would otherwise have survived, so a
+            // session with sets in it asks first.
+            if (rows.length === 0 || window.confirm('Discard this workout and its sets?')) onCancel();
+          }}
+        >
+          Cancel
+        </button>
       </div>
     </>
   );

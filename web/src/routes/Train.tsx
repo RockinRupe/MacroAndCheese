@@ -11,7 +11,12 @@ import {
   type UnitSystem,
 } from '@shared/index.js';
 import { ErrorNote, Spinner, useToast } from '../components/Feedback.js';
-import { WorkoutBuilder, type Seed } from '../components/WorkoutBuilder.js';
+import {
+  WorkoutBuilder,
+  clearDraft,
+  loadDraft,
+  type Seed,
+} from '../components/WorkoutBuilder.js';
 import PlannedSession from '../components/PlannedSession.js';
 
 export default function Train() {
@@ -28,8 +33,17 @@ export default function Train() {
     queryFn: () => api.trainingDay(date),
   });
 
-  const [adding, setAdding] = useState<'lift' | 'cardio' | null>(null);
-  const [seed, setSeed] = useState<Seed | null>(null);
+  // An unsaved workout outlives this page: it is reopened from its draft on every visit, and
+  // stays tied to the date it was started on even if you browse to another day meanwhile.
+  const [liftDate, setLiftDate] = useState<string | null>(() => loadDraft()?.date ?? null);
+  const [seed, setSeed] = useState<Seed | null>(() => loadDraft()?.seed ?? null);
+  const [cardio, setCardio] = useState(false);
+  const lifting = liftDate === date;
+  const closeLift = () => {
+    clearDraft();
+    setLiftDate(null);
+    setSeed(null);
+  };
 
   const removeWorkout = useMutation({
     mutationFn: (id: number) => api.deleteWorkout(id),
@@ -62,11 +76,27 @@ export default function Train() {
         </div>
       </header>
 
-      {date === todayStr() && !adding && (
+      {liftDate !== null && !lifting && (
+        <div className="card">
+          <h2>Workout in progress</h2>
+          <p className="entry-sub" style={{ margin: '0 0 10px' }}>
+            {seed ? `${seed.dayName} day` : 'Workout'} · {friendlyDate(liftDate)} · not saved yet
+          </p>
+          <button
+            className="btn-primary"
+            style={{ width: '100%' }}
+            onClick={() => setParams(liftDate === todayStr() ? {} : { date: liftDate })}
+          >
+            Back to it
+          </button>
+        </div>
+      )}
+
+      {date === todayStr() && liftDate === null && !cardio && (
         <PlannedSession
           onStart={(s) => {
             setSeed(s);
-            setAdding('lift');
+            setLiftDate(date);
           }}
         />
       )}
@@ -74,7 +104,7 @@ export default function Train() {
       {day.isLoading && <Spinner />}
       <ErrorNote error={day.error} />
 
-      {day.data?.workouts.length === 0 && day.data.cardio.length === 0 && !adding && (
+      {day.data?.workouts.length === 0 && day.data.cardio.length === 0 && !lifting && !cardio && (
         <div className="empty">Nothing logged for this day yet.</div>
       )}
 
@@ -103,9 +133,11 @@ export default function Train() {
             </div>
           ))}
 
+          {removeWorkout.variables === w.id && <ErrorNote error={removeWorkout.error} />}
           <button
             className="btn-danger"
             style={{ width: '100%', marginTop: 10 }}
+            disabled={removeWorkout.isPending}
             onClick={() => removeWorkout.mutate(w.id)}
           >
             Delete workout
@@ -138,40 +170,39 @@ export default function Train() {
         </div>
       )}
 
-      {adding === 'lift' && (
+      {lifting && (
         <WorkoutBuilder
           date={date}
           units={units}
           seed={seed ?? undefined}
           onDone={(r) => {
-            setAdding(null);
-            setSeed(null);
+            closeLift();
             toast.show(r?.planFailed ? "Workout saved, but the plan wasn't updated" : 'Workout saved');
           }}
-          onCancel={() => {
-            setAdding(null);
-            setSeed(null);
-          }}
+          onCancel={closeLift}
         />
       )}
 
-      {adding === 'cardio' && (
+      {cardio && (
         <CardioForm
           date={date}
           onDone={() => {
-            setAdding(null);
+            setCardio(false);
             toast.show('Cardio saved');
           }}
-          onCancel={() => setAdding(null)}
+          onCancel={() => setCardio(false)}
         />
       )}
 
-      {!adding && (
+      {!lifting && !cardio && (
         <div className="btn-row">
-          <button className="btn-primary" onClick={() => setAdding('lift')}>
-            + Lift
-          </button>
-          <button onClick={() => setAdding('cardio')}>+ Cardio</button>
+          {/* One unsaved workout at a time: with one open elsewhere, the card above leads to it. */}
+          {liftDate === null && (
+            <button className="btn-primary" onClick={() => setLiftDate(date)}>
+              + Lift
+            </button>
+          )}
+          <button onClick={() => setCardio(true)}>+ Cardio</button>
         </div>
       )}
 
