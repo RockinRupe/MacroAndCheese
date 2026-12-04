@@ -4,6 +4,7 @@ import type {
   Macros,
   MacroTarget,
   Meal,
+  MilestoneStatus,
   Settings,
   TargetInput,
   TargetProgress,
@@ -220,6 +221,34 @@ export interface PlannedLift {
   last_weight_kg: number | null;
 }
 
+export interface OneRepMaxEntry {
+  id: number;
+  exercise_id: number;
+  tested_on: string;
+  weight_kg: number;
+  note: string | null;
+}
+
+export interface TrackedLift {
+  exercise: { id: number; name: string };
+  /** Heaviest ever, which is the headline — not necessarily the most recent attempt. */
+  best: OneRepMaxEntry | null;
+  latest: OneRepMaxEntry | null;
+  /** Newest first. */
+  history: OneRepMaxEntry[];
+}
+
+export interface StrengthState {
+  lifts: TrackedLift[];
+  total_kg: number;
+  milestones: MilestoneStatus[];
+}
+
+/** A save also reports what it just unlocked, worked out server-side. */
+export interface StrengthSave extends StrengthState {
+  unlocked: MilestoneStatus[];
+}
+
 export interface TrainingNext {
   split: { id: number; name: string } | null;
   days: { id: number; name: string; position: number }[];
@@ -298,6 +327,15 @@ export const api = {
     note?: string | null;
   }) => send<WeightSeries>('PUT', '/weight', input),
   deleteWeight: (date: string) => send<WeightSeries>('DELETE', `/weight/${date}`),
+
+  oneRepMax: () => request<StrengthState>('/one-rep-max'),
+  saveOneRepMax: (input: {
+    exercise_id: number;
+    tested_on: string;
+    weight_kg: number;
+    note?: string | null;
+  }) => send<StrengthSave>('PUT', '/one-rep-max', input),
+  deleteOneRepMax: (id: number) => send<StrengthState>('DELETE', `/one-rep-max/${id}`),
 
   exercises: (q?: string) =>
     request<Exercise[]>(`/exercises${q?.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`),

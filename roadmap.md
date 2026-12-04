@@ -1,7 +1,7 @@
 # Roadmap
 
 What's next for macro-and-cheese, roughly in priority order. Completed work lives in
-`design.md` and `plan-daily-use-hardening.md`; this file is only what hasn't been done.
+`design.md` and `docs/archive/plan-daily-use-hardening.md`; this file is only what hasn't been done.
 
 ## Fix autostart so the server survives a logon — awaiting a real logon to confirm
 
@@ -71,14 +71,14 @@ Choose a split (PPL, Upper/Lower, Bro split, PPL+UL), pick the starting day, and
 session load its planned lifts as a list of sets to tap as you start them, each prefilled from
 the matching set of last session; the next
 session defaults to the next day in rotation. Designed in
-[design-lifting-splits.md](design-lifting-splits.md), planned in
-[plan-lifting-splits.md](plan-lifting-splits.md).
+[design-lifting-splits.md](docs/archive/design-lifting-splits.md), planned in
+[plan-lifting-splits.md](docs/archive/plan-lifting-splits.md).
 
 **Built:** migration `003_lifting_splits.sql`, presets, the split routes, and
 `GET /api/training/next` (`server/src/routes/splits.ts`), with tests in
 `server/test/splits.test.ts`.
 
-**Web built** ([plan-lifting-splits-web.md](plan-lifting-splits-web.md)): `WorkoutBuilder`
+**Web built** ([plan-lifting-splits-web.md](docs/archive/plan-lifting-splits-web.md)): `WorkoutBuilder`
 extracted to `web/src/components/` with a `seed` prop and remove-exercise, `PlannedSession` card on
 Train, a `/splits` page linked from Settings, and plan write-back on save. Still wants the manual
 phone check in section 7 of the web plan.
@@ -106,6 +106,48 @@ Known gaps:
   pick up the new lifts.
 - Day names must be unique within a split (case-insensitive), so a six-day PPL x 2 with
   repeated names is not possible.
+
+## One-rep maxes and milestones — built
+
+A place to record tested one-rep maxes for the big four — Back Squat, Bench Press, Deadlift,
+Overhead Press — on the Body page, with the milestones they unlock.
+
+These are **typed in after an actual attempt**, deliberately not the `e1rm` that
+`server/src/routes/training.ts` derives from logged sets. That one exists to rank sets against
+each other and its header says it is never to be shown as a number to go and attempt; this is
+what was actually lifted for a single.
+
+**Built:** migration `005_one_rep_max.sql` (the `one_rep_max` table, plus `exercises.rm_order`
+carrying both which lifts are tracked and the order they display in), `server/src/routes/
+strength.ts`, the milestone rules in `shared/src/strength.ts`, and `web/src/components/
+OneRepMax.tsx`. Tests in `server/test/strength.test.ts`.
+
+Milestone thresholds are in **pounds**, which is not a lapse in the metric storage rule: the
+1,000 lb club is a proper noun and "three plates" counts 45 lb plates. Comparing in pounds via
+`kgToLb` also dodges a rounding trap — three maxes each typed in pounds and stored as kg
+rounded to the milligram can sum a gram under a kg threshold while the screen reads exactly
+1,000. There is a test pinning a total of exactly 1,000.
+
+A total needs all three of squat, bench and deadlift recorded. A 500 squat and a 600 deadlift
+are 1,100 lb and still not a club, because nobody has benched yet — the badge arrives the day
+the third number does rather than having to be taken back. Milestones are computed on read from
+best-ever maxes, so they cannot be lost to a bad day later, and fixing a typo in a max fixes the
+badges with it.
+
+Unlocking one raises a full-screen announcement with confetti, dismissed by hand. `PUT
+/api/one-rep-max` works out what was unlocked by comparing the state either side of the write,
+so a reinstalled phone cannot re-fire every badge at once.
+
+Known gaps:
+
+- No UI for which lifts are tracked or in what order; `rm_order` is set by migration, so
+  changing the four means SQL.
+- Bodyweight-relative milestones (a bodyweight bench, a 2x bodyweight deadlift) are not in.
+  The weigh-in data is there, but a milestone that can be lost by gaining weight needs a
+  stored "achieved" record rather than being computed on read.
+- The celebration fires only on the device that recorded the max. Hitting a milestone and
+  then opening the app elsewhere shows the badge without the announcement.
+- Nothing links a recorded max to the session it was hit in.
 
 ## Organise exercises by muscle group
 

@@ -11,6 +11,7 @@ import {
 } from '@shared/index.js';
 import { ErrorNote, Spinner, useToast } from '../components/Feedback.js';
 import { TrendChart } from '../components/TrendChart.js';
+import { OneRepMax } from '../components/OneRepMax.js';
 
 const RANGES = [
   { label: '30d', days: 30 },
@@ -182,6 +183,8 @@ export default function Body() {
           ))}
         </div>
       )}
+
+      <OneRepMax units={units} />
 
       {toast.node}
     </>

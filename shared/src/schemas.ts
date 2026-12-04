@@ -118,6 +118,16 @@ export const measurementInputSchema = z.object({
   value_cm: z.number().positive().max(300),
 });
 
+export const oneRepMaxInputSchema = z.object({
+  exercise_id: z.number().int().positive(),
+  tested_on: dateStr,
+  // 700 kg is over 1,540 lb — above any single a human has pulled, so a slipped decimal
+  // is caught while nothing real is rejected.
+  weight_kg: z.number().positive().max(700),
+  note: z.string().trim().max(500).nullish(),
+});
+export type OneRepMaxInput = z.infer<typeof oneRepMaxInputSchema>;
+
 /* ------------------------------------------------------------ training */
 
 export const exerciseCategorySchema = z.enum([
