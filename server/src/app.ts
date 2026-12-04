@@ -4,15 +4,12 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDb, DB_PATH, type Db } from './db.js';
 import { sendError } from './errors.js';
-import { foodRoutes } from './routes/foods.js';
-import { logRoutes } from './routes/log.js';
-import { recipeRoutes } from './routes/recipes.js';
 import { bodyRoutes } from './routes/body.js';
 import { trainingRoutes } from './routes/training.js';
 import { splitRoutes } from './routes/splits.js';
+import { strengthRoutes } from './routes/strength.js';
 import { statsRoutes } from './routes/stats.js';
 import { exportRoutes, makeBackup } from './routes/export.js';
-import { targetRoutes } from './routes/targets.js';
 import { settingsRoutes } from './routes/settings.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -43,15 +40,12 @@ export async function buildApp(opts: BuildOptions = {}): Promise<
     time: new Date().toISOString(),
   }));
 
-  foodRoutes(app, db);
-  logRoutes(app, db);
-  recipeRoutes(app, db);
   bodyRoutes(app, db);
   trainingRoutes(app, db);
   splitRoutes(app, db);
+  strengthRoutes(app, db);
   statsRoutes(app, db);
   exportRoutes(app, db, opts.dbPath ?? DB_PATH);
-  targetRoutes(app, db);
   settingsRoutes(app, db);
 
   if (opts.serveWeb !== false && existsSync(WEB_DIST)) {

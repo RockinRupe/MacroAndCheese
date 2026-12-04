@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api.js';
@@ -36,52 +37,44 @@ export default function Trends() {
 
       {weeks.map((w) => (
         <div className="card" key={w.week_start}>
-          <div className="meal">
-            {/* textTransform reset: the shared rule title-cases meal names, which would
-                turn this into "Week Of". */}
-            <h3 style={{ textTransform: 'none' }}>Week of {shortDate(w.week_start)}</h3>
-            {/* Averages from a partly-logged week are not comparable to a full one, so
-                the day count is always shown next to them rather than buried. */}
-            <span className="entry-sub">{w.days_logged}/7 days logged</span>
+          <div className="card-head">
+            <h3>Week of {shortDate(w.week_start)}</h3>
           </div>
 
+          {/* Training leads: it is logged every week, weigh-ins only some. A missing
+              weight is a small grey dash; no lifting that week is a real zero. */}
           <div className="grid-2" style={{ marginTop: 6 }}>
             <Stat
-              label="Avg calories"
-              value={w.kcal_avg === null ? '—' : Math.round(w.kcal_avg)}
-            />
-            <Stat
-              label="Avg protein"
-              value={w.protein_avg === null ? '—' : `${Math.round(w.protein_avg)} g`}
-            />
-            <Stat
-              label={`Weight (${unit})`}
-              value={
-                w.weight_avg_kg === null ? '—' : displayWeight(w.weight_avg_kg, units)
-              }
-            />
-            <Stat
-              label="Weight change"
-              value={
-                w.weight_change_kg === null
-                  ? '—'
-                  : `${w.weight_change_kg > 0 ? '+' : ''}${displayWeight(w.weight_change_kg, units)}`
-              }
-            />
-            <Stat
               label="Training volume"
+              lead
               value={
-                w.volume_kg > 0
-                  ? `${Math.round(displayWeight(w.volume_kg, units)).toLocaleString()} ${unit}`
-                  : '—'
+                <>
+                  {Math.round(displayWeight(w.volume_kg, units)).toLocaleString()}
+                  <span className="entry-sub"> {unit}</span>
+                </>
               }
             />
             <Stat
               label="Sessions"
               value={
-                w.workouts + (w.cardio_min > 0 ? 1 : 0) > 0
-                  ? `${w.workouts} lift${w.cardio_min > 0 ? ` · ${w.cardio_min}m cardio` : ''}`
-                  : '—'
+                <>
+                  {w.workouts} {w.workouts === 1 ? 'lift' : 'lifts'}
+                  {w.cardio_min > 0 && (
+                    <span className="entry-sub"> · {w.cardio_min} min cardio</span>
+                  )}
+                </>
+              }
+            />
+            <Stat
+              label={`Average weight (${unit})`}
+              value={w.weight_avg_kg === null ? null : displayWeight(w.weight_avg_kg, units)}
+            />
+            <Stat
+              label="Weight change"
+              value={
+                w.weight_change_kg === null
+                  ? null
+                  : `${w.weight_change_kg > 0 ? '+' : ''}${displayWeight(w.weight_change_kg, units)}`
               }
             />
           </div>
@@ -91,14 +84,20 @@ export default function Trends() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string | number }) {
+function Stat({
+  label,
+  value,
+  lead = false,
+}: {
+  label: string;
+  value: ReactNode;
+  lead?: boolean;
+}) {
   return (
     <div>
-      <div className="macro-label" style={{ marginBottom: 2 }}>
-        <span>{label}</span>
-      </div>
-      <div style={{ fontSize: '1.1rem', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
-        {value}
+      <div className="stat-label">{label}</div>
+      <div className={lead ? 'stat-value stat-lead' : 'stat-value'}>
+        {value ?? <span className="entry-sub">—</span>}
       </div>
     </div>
   );

@@ -5,7 +5,7 @@ import { basename, dirname, join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.js';
 import { openDb, type Db } from '../src/db.js';
-import { toCsv, makeBackup } from '../src/routes/export.js';
+import { makeBackup } from '../src/routes/export.js';
 
 let app: FastifyInstance & { db: Db };
 let dir: string;
@@ -24,55 +24,18 @@ afterEach(async () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+/** Something in the database worth backing up: one weigh-in. */
 async function seed() {
-  const food = (
-    await app.inject({
-      method: 'POST',
-      url: '/api/foods',
-      payload: {
-        name: 'Chicken, "grilled"',
-        serving_label: 'breast',
-        serving_grams: 172,
-        kcal: 165,
-        protein_g: 31,
-        carb_g: 0,
-        fat_g: 3.6,
-        fiber_g: 0,
-      },
-    })
-  ).json();
-
   await app.inject({
-    method: 'POST',
-    url: '/api/log',
-    payload: {
-      logged_on: '2026-03-04',
-      meal: 'lunch',
-      food_id: food.id,
-      grams: 200,
-      note: 'with rice, peppers',
-    },
+    method: 'PUT',
+    url: '/api/weight',
+    payload: { logged_on: '2026-03-04', weight_kg: 84, note: 'after "the" holiday, ugh' },
   });
-  return food;
 }
 
-describe('csv formatting', () => {
-  it('quotes cells containing commas, quotes or newlines', () => {
-    const csv = toCsv([
-      { a: 'plain', b: 'has, comma', c: 'has "quote"', d: 'line\nbreak' },
-    ]);
-    const [, row] = csv.split('\r\n');
-    expect(row).toBe('plain,"has, comma","has ""quote""","line\nbreak"');
-  });
-
-  it('renders null as an empty cell rather than the word null', () => {
-    expect(toCsv([{ a: null, b: 1 }]).split('\r\n')[1]).toBe(',1');
-  });
-
-  it('returns nothing for no rows', () => {
-    expect(toCsv([])).toBe('');
-  });
-});
+async function weighIn(logged_on: string, weight_kg: number) {
+  await app.inject({ method: 'PUT', url: '/api/weight', payload: { logged_on, weight_kg } });
+}
 
 describe('export', () => {
   it('dumps every table as JSON', async () => {
@@ -89,46 +52,28 @@ describe('export', () => {
     ]) {
       expect(body).toHaveProperty(table);
     }
-    expect(body.foods).toHaveLength(1);
+    expect(body.weight_log).toHaveLength(1);
+  });
+
+  it('still exports food history although food tracking is shelved', async () => {
+    // Food has no routes any more, but rows logged before it was shelved are still in the
+    // database, and export is the promise that they can always be got back out.
+    const food = app.db.run(
+      `INSERT INTO foods (name, serving_grams, kcal) VALUES ('Oats', 40, 389)`,
+    );
+    app.db.run(
+      `INSERT INTO food_log (logged_on, meal, food_id, label, grams, kcal)
+       VALUES ('2026-03-04', 'breakfast', $id, 'Oats', 40, 155.6)`,
+      { id: food.lastInsertRowid },
+    );
+    const body = (await app.inject({ url: '/api/export.json' })).json();
     expect(body.food_log).toHaveLength(1);
-  });
-
-  it('exports the food log as CSV with a row per entry', async () => {
-    await seed();
-    const res = await app.inject({ url: '/api/export.csv' });
-    expect(res.statusCode).toBe(200);
-    expect(res.headers['content-type']).toContain('text/csv');
-
-    const lines = res.body.trim().split('\r\n');
-    expect(lines[0]).toBe('date,meal,food,grams,kcal,protein_g,carb_g,fat_g,fiber_g,note');
-    expect(lines).toHaveLength(2);
-    // The food name contains a comma AND quotes; it must survive intact.
-    expect(lines[1]).toContain('"Chicken, ""grilled"""');
-    expect(lines[1]).toContain('2026-03-04,lunch');
-  });
-
-  it('CSV row count matches the row count in the table', async () => {
-    await seed();
-    await app.inject({
-      method: 'POST',
-      url: '/api/log',
-      payload: {
-        logged_on: '2026-03-05',
-        meal: 'dinner',
-        food_id: 1,
-        grams: 150,
-      },
-    });
-
-    const csv = (await app.inject({ url: '/api/export.csv' })).body.trim().split('\r\n');
-    const count = app.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM food_log')?.n ?? 0;
-    expect(csv).toHaveLength(count + 1); // + header
   });
 
   it('exports an empty database without failing', async () => {
     const res = await app.inject({ url: '/api/export.json' });
     expect(res.statusCode).toBe(200);
-    expect(res.json().foods).toEqual([]);
+    expect(res.json().weight_log).toEqual([]);
   });
 });
 
@@ -149,11 +94,10 @@ describe('backup', () => {
 
     // The point of a backup is that it opens and still has the rows.
     const restored = openDb(path);
-    const foods = restored.all('SELECT * FROM foods');
-    const log = restored.all('SELECT * FROM food_log');
+    const weights = restored.all<{ note: string }>('SELECT * FROM weight_log');
     restored.close();
-    expect(foods).toHaveLength(1);
-    expect(log).toHaveLength(1);
+    expect(weights).toHaveLength(1);
+    expect(weights[0]!.note).toBe('after "the" holiday, ugh');
   });
 
   it('lists backups newest first', async () => {
@@ -233,62 +177,30 @@ describe('backup', () => {
 });
 
 describe('weekly stats', () => {
-  it('averages calories per week and counts days logged', async () => {
-    const food = await seed(); // 2026-03-04, 330 kcal
-    await app.inject({
-      method: 'POST',
-      url: '/api/log',
-      payload: { logged_on: '2026-03-05', meal: 'lunch', food_id: food.id, grams: 100 },
-    });
-
-    const res = await app.inject({ url: '/api/stats/weekly?from=2026-03-01&to=2026-03-31' });
-    const weeks = res.json().weeks;
-    const week = weeks.find((w: { days_logged: number }) => w.days_logged > 0);
-
-    expect(week.days_logged).toBe(2);
-    expect(week.kcal_avg).toBeCloseTo((330 + 165) / 2, 1);
-  });
-
   it('reports weight change across the week', async () => {
-    await app.inject({
-      method: 'PUT',
-      url: '/api/weight',
-      payload: { logged_on: '2026-03-02', weight_kg: 84 },
-    });
-    await app.inject({
-      method: 'PUT',
-      url: '/api/weight',
-      payload: { logged_on: '2026-03-06', weight_kg: 83.2 },
-    });
+    await weighIn('2026-03-02', 84);
+    await weighIn('2026-03-06', 83.2);
 
     const weeks = (
       await app.inject({ url: '/api/stats/weekly?from=2026-03-01&to=2026-03-31' })
     ).json().weeks;
     const week = weeks.find((w: { weight_change_kg: number | null }) => w.weight_change_kg !== null);
     expect(week.weight_change_kg).toBeCloseTo(-0.8, 2);
+    expect(week.weight_avg_kg).toBeCloseTo(83.6, 2);
   });
 
   it('groups a week Monday to Sunday', async () => {
-    const food = await seed(); // Wednesday 2026-03-04
-    await app.inject({
-      method: 'POST',
-      url: '/api/log',
-      payload: { logged_on: '2026-03-08', meal: 'lunch', food_id: food.id, grams: 100 },
-    }); // Sunday, same week
-    await app.inject({
-      method: 'POST',
-      url: '/api/log',
-      payload: { logged_on: '2026-03-09', meal: 'lunch', food_id: food.id, grams: 100 },
-    }); // Monday, next week
+    await weighIn('2026-03-04', 84); // Wednesday
+    await weighIn('2026-03-08', 83.5); // Sunday, same week
+    await weighIn('2026-03-09', 83); // Monday, next week
 
     const weeks = (
       await app.inject({ url: '/api/stats/weekly?from=2026-03-01&to=2026-03-31' })
     ).json().weeks;
-    const logged = weeks.filter((w: { days_logged: number }) => w.days_logged > 0);
-    expect(logged).toHaveLength(2);
-    expect(logged[0].week_start).toBe('2026-03-02'); // the Monday
-    expect(logged[0].days_logged).toBe(2);
-    expect(logged[1].week_start).toBe('2026-03-09');
+    expect(weeks).toHaveLength(2);
+    expect(weeks[0].week_start).toBe('2026-03-02'); // the Monday
+    expect(weeks[0].weight_change_kg).toBeCloseTo(-0.5, 2);
+    expect(weeks[1].week_start).toBe('2026-03-09');
   });
 
   it('returns no weeks when nothing is logged', async () => {

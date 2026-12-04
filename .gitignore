@@ -7,3 +7,6 @@ data/*.db-wal
 data/backups/
 .env
 *.local
+
+# design-skill working files
+.taste-skill/

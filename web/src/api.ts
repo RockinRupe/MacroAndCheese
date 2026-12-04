@@ -1,13 +1,4 @@
-import type {
-  Food,
-  FoodInput,
-  Macros,
-  MacroTarget,
-  Meal,
-  Settings,
-  TargetInput,
-  TargetProgress,
-} from '@shared/index.js';
+import type { MilestoneStatus, Settings } from '@shared/index.js';
 
 /* ------------------------------------------------------------- transport */
 
@@ -47,66 +38,6 @@ const send = <T>(method: string, path: string, body?: unknown) =>
   request<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
 
 /* ----------------------------------------------------------------- types */
-
-export interface FoodRow extends Food {
-  log_count?: number;
-  last_logged_on?: string | null;
-}
-
-export interface LogEntry extends Macros {
-  id: number;
-  logged_on: string;
-  meal: Meal;
-  food_id: number | null;
-  recipe_id: number | null;
-  label: string;
-  grams: number;
-  note: string | null;
-  serving_label: string | null;
-  serving_grams: number | null;
-}
-
-export interface UsdaHit {
-  fdc_id: string;
-  name: string;
-  brand: string | null;
-  data_type: string;
-  serving_grams: number;
-  serving_label: string;
-  kcal: number;
-  protein_g: number;
-  carb_g: number;
-  fat_g: number;
-  fiber_g: number;
-  imported: boolean;
-}
-
-export interface RecipeItem extends Macros {
-  id: number;
-  food_id: number;
-  name: string;
-  brand: string | null;
-  grams: number;
-}
-
-export interface Recipe {
-  id: number;
-  name: string;
-  note: string | null;
-  servings: number;
-  is_archived: 0 | 1;
-  items: RecipeItem[];
-  total_grams: number;
-  totals: Macros;
-  per_serving: Macros & { grams: number };
-}
-
-export interface RecipeInput {
-  name: string;
-  note?: string | null;
-  servings: number;
-  items: { food_id: number; grams: number }[];
-}
 
 export interface WeighIn {
   id: number;
@@ -223,6 +154,34 @@ export interface PlannedLift {
   last_weight_kg: number | null;
 }
 
+export interface OneRepMaxEntry {
+  id: number;
+  exercise_id: number;
+  tested_on: string;
+  weight_kg: number;
+  note: string | null;
+}
+
+export interface TrackedLift {
+  exercise: { id: number; name: string };
+  /** Heaviest ever, which is the headline — not necessarily the most recent attempt. */
+  best: OneRepMaxEntry | null;
+  latest: OneRepMaxEntry | null;
+  /** Newest first. */
+  history: OneRepMaxEntry[];
+}
+
+export interface StrengthState {
+  lifts: TrackedLift[];
+  total_kg: number;
+  milestones: MilestoneStatus[];
+}
+
+/** A save also reports what it just unlocked, worked out server-side. */
+export interface StrengthSave extends StrengthState {
+  unlocked: MilestoneStatus[];
+}
+
 export interface TrainingNext {
   split: { id: number; name: string } | null;
   days: { id: number; name: string; position: number }[];
@@ -241,25 +200,8 @@ export interface CardioEntry {
   note: string | null;
 }
 
-export interface MealGroup {
-  meal: Meal;
-  entries: LogEntry[];
-  totals: Macros;
-}
-
-export interface DayLog {
-  date: string;
-  meals: MealGroup[];
-  totals: Macros;
-  target: MacroTarget;
-  progress: Record<keyof MacroTarget, TargetProgress>;
-}
-
 export interface WeekStat {
   week_start: string;
-  kcal_avg: number | null;
-  protein_avg: number | null;
-  days_logged: number;
   weight_avg_kg: number | null;
   weight_change_kg: number | null;
   volume_kg: number;
@@ -272,27 +214,6 @@ export interface WeekStat {
 export const api = {
   health: () => request<{ ok: boolean; db: number; time: string }>('/health'),
 
-  foods: (q?: string) =>
-    request<FoodRow[]>(`/foods${q?.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`),
-  frequentFoods: () => request<FoodRow[]>('/foods/frequent'),
-  food: (id: number) => request<Food>(`/foods/${id}`),
-  createFood: (input: FoodInput) => send<Food>('POST', '/foods', input),
-  updateFood: (id: number, patch: Partial<FoodInput> & { is_archived?: 0 | 1 }) =>
-    send<Food>('PATCH', `/foods/${id}`, patch),
-  deleteFood: (id: number) =>
-    send<{ deleted: boolean; archived: boolean }>('DELETE', `/foods/${id}`),
-
-  usdaStatus: () => request<{ configured: boolean }>('/foods/usda/status'),
-  usdaSearch: (q: string) => request<UsdaHit[]>(`/foods/usda?q=${encodeURIComponent(q)}`),
-  importUsda: (fdc_id: string) => send<Food>('POST', '/foods/import-usda', { fdc_id }),
-
-  recipes: () => request<Recipe[]>('/recipes'),
-  recipe: (id: number) => request<Recipe>(`/recipes/${id}`),
-  createRecipe: (input: RecipeInput) => send<Recipe>('POST', '/recipes', input),
-  updateRecipe: (id: number, input: RecipeInput) => send<Recipe>('PUT', `/recipes/${id}`, input),
-  deleteRecipe: (id: number) =>
-    send<{ deleted: boolean; archived: boolean }>('DELETE', `/recipes/${id}`),
-
   weight: (days?: number) => request<WeightSeries>(`/weight${days ? `?days=${days}` : ''}`),
   saveWeight: (input: {
     logged_on: string;
@@ -301,6 +222,15 @@ export const api = {
     note?: string | null;
   }) => send<WeightSeries>('PUT', '/weight', input),
   deleteWeight: (date: string) => send<WeightSeries>('DELETE', `/weight/${date}`),
+
+  oneRepMax: () => request<StrengthState>('/one-rep-max'),
+  saveOneRepMax: (input: {
+    exercise_id: number;
+    tested_on: string;
+    weight_kg: number;
+    note?: string | null;
+  }) => send<StrengthSave>('PUT', '/one-rep-max', input),
+  deleteOneRepMax: (id: number) => send<StrengthState>('DELETE', `/one-rep-max/${id}`),
 
   exercises: (q?: string) =>
     request<Exercise[]>(`/exercises${q?.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`),
@@ -361,29 +291,8 @@ export const api = {
   trainingNext: (dayId?: number) =>
     request<TrainingNext>(`/training/next${dayId === undefined ? '' : `?day_id=${dayId}`}`),
 
-  day: (date: string) => request<DayLog>(`/log?date=${date}`),
-  addLog: (input: {
-    logged_on: string;
-    meal: Meal;
-    food_id?: number;
-    recipe_id?: number;
-    grams: number;
-    note?: string;
-  }) => send<DayLog & { id: number }>('POST', '/log', input),
-  updateLog: (id: number, patch: { meal?: Meal; grams?: number; note?: string | null }) =>
-    send<DayLog>('PATCH', `/log/${id}`, patch),
-  deleteLog: (id: number) => send<DayLog>('DELETE', `/log/${id}`),
-  repeatLog: (id: number, date: string, meal?: Meal) =>
-    send<DayLog>('POST', `/log/${id}/repeat`, { date, meal }),
-
-  targets: () => request<(TargetInput & { effective_from: string })[]>('/targets'),
-  effectiveTarget: (date: string) => request<MacroTarget>(`/targets/effective?date=${date}`),
-  saveTarget: (input: TargetInput) => send<MacroTarget>('PUT', '/targets', input),
-
   settings: () => request<Settings>('/settings'),
   updateSettings: (patch: Partial<Settings>) => send<Settings>('PATCH', '/settings', patch),
-  saveUsdaKey: (key: string) =>
-    send<{ configured: boolean }>('PUT', '/settings/usda-key', { key }),
 
   weeklyStats: (weeks = 12) =>
     request<{ from: string; to: string; weeks: WeekStat[] }>(`/stats/weekly?weeks=${weeks}`),

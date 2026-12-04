@@ -1,33 +1,66 @@
-/* Phone-first. Dark by default because this gets opened at 6am and at the gym. */
+/*
+ * Phone-first, and dark first: this gets opened at 6am and between sets in a gym.
+ *
+ * Style: true black, flat. Surfaces are separated by lightness alone (#000 ground, #111
+ * card, #2a2a2a nested control) with no borders or shadows on anything at rest. Colour is
+ * reserved for training data — a logged set, the weight trend, an earned milestone — and
+ * never goes on buttons, tabs or navigation. The one primary action on a screen is made
+ * primary by inversion: a white pill with black text.
+ */
 
 :root {
-  --bg: #16181d;
-  --surface: #1e2128;
-  --surface-2: #272b34;
-  --border: #333944;
-  --text: #eceef2;
-  --muted: #949cab;
-  --accent: #f5a524;
-  --accent-dim: #7a5312;
-  --protein: #4ea3f5;
-  --carb: #52c88a;
-  --fat: #f5a524;
-  --danger: #f2555a;
-  --radius: 14px;
-  --tab-h: 58px;
+  --ground: #000000;
+  --surface: #111111;
+  --raised: #2a2a2a;
+  --rule: #1f1f1f;
+  --grid: #2b2b2b;
+  --text: #ffffff;
+  --muted: #b4b4b4;
+  --faint: #949494;
+  --nav: #bbbbbb;
+  --primary: #ffffff;
+  --on-primary: #000000;
+  /* The one data hue. Lime because this is sport; it is also the positive colour. */
+  --accent: #c6f24e;
+  --accent-bg: #222a10;
+  --negative: #e5566f;
+  --negative-bg: #2c1a20;
+
+  --radius-card: 20px;
+  --radius-field: 14px;
+  --gap: 14px;
+  --pad: 18px;
+  --tab-h: 60px;
+
+  --fs-title: 22px;
+  --fs-section: 16px;
+  --fs-figure: 30px;
+  --fs-body: 15px;
+  --fs-small: 13px;
+
   color-scheme: dark;
 }
 
+/* Light, for a phone set to light mode: the same move — tone steps, no borders, colour
+   on data only — on the study's neutral light defaults. */
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) {
-    --bg: #f6f7f9;
+  :root {
+    --ground: #f4f4f5;
     --surface: #ffffff;
-    --surface-2: #eef0f4;
-    --border: #dfe3ea;
-    --text: #1b1e24;
-    --muted: #6a7280;
-    --accent: #d98200;
-    --accent-dim: #f7dfb4;
+    --raised: #ececee;
+    --rule: #ececec;
+    --grid: #e5e5e5;
+    --text: #111111;
+    --muted: #55585e;
+    --faint: #6b6b6b;
+    --nav: #6b6b6b;
+    --primary: #111111;
+    --on-primary: #ffffff;
+    /* Lime fails contrast on white; an olive of the same hue holds 4.5:1. */
+    --accent: #4f7a0a;
+    --accent-bg: #eaf5d3;
+    --negative: #c4242a;
+    --negative-bg: #ffedea;
     color-scheme: light;
   }
 }
@@ -44,19 +77,34 @@ body,
 
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--ground);
   color: var(--text);
-  font: 16px/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font: 400 var(--fs-body) / 1.45 'Inter Variable', 'Inter', system-ui, sans-serif;
   /* Stops iOS Safari from zooming when a number input is focused. */
   -webkit-text-size-adjust: 100%;
   overscroll-behavior-y: none;
 }
 
+/* Every figure that updates lines up digit for digit. */
+.figure-big,
+.entry-value,
+.entry-sub,
+.stat-value,
+input[type='number'] {
+  font-variant-numeric: tabular-nums;
+}
+
 .app {
   min-height: 100%;
-  padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 12px);
-  max-width: 720px;
+  padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 16px);
+  max-width: 640px;
   margin: 0 auto;
+}
+
+a {
+  color: var(--text);
+  text-underline-offset: 3px;
+  text-decoration-color: var(--faint);
 }
 
 /* ------------------------------------------------------------------ header */
@@ -66,145 +114,129 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: calc(env(safe-area-inset-top) + 12px) 16px 8px;
+  min-height: 56px;
+  padding: calc(env(safe-area-inset-top) + 16px) 16px 6px;
 }
 
 .topbar h1 {
-  font-size: 1.25rem;
+  font-size: var(--fs-title);
+  line-height: 1.2;
   margin: 0;
-  font-weight: 650;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .daynav {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 
-.daynav button {
-  width: 38px;
-  height: 38px;
-  font-size: 1.1rem;
+.daynav button:not(.btn-ghost) {
+  width: 44px;
+  padding: 0;
+  font-size: 1.25rem;
 }
 
 /* ------------------------------------------------------------------- cards */
 
 .card {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  margin: 12px 16px;
-  padding: 14px;
+  border-radius: var(--radius-card);
+  margin: var(--gap) 16px;
+  padding: var(--pad);
 }
 
 .card h2 {
-  font-size: 0.8rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin: 0 0 10px;
+  font-size: 17px;
+  line-height: 1.3;
   font-weight: 600;
+  margin: 0 0 12px;
 }
 
-.muted {
-  color: var(--muted);
+.card h3 {
+  font-size: var(--fs-section);
+  line-height: 1.3;
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.card-head h2,
+.card-head h3 {
+  margin: 0;
+  min-width: 0;
+}
+
+.chip-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -2px 0 12px;
 }
 
 .empty {
   color: var(--muted);
   text-align: center;
-  padding: 22px 12px;
-  font-size: 0.92rem;
+  padding: 18px 16px 4px;
+  margin: 0 16px;
 }
 
-/* ------------------------------------------------------------ calorie head */
+/* ------------------------------------------------------- headline figures */
 
-.kcal-head {
+.figure-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-bottom: 10px;
-}
-
-.kcal-big {
-  font-size: 2.1rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-
-.kcal-sub {
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-
-.kcal-sub.over {
-  color: var(--danger);
-}
-
-/* --------------------------------------------------------------- macro bar */
-
-.bar {
-  height: 8px;
-  background: var(--surface-2);
-  border-radius: 99px;
-  overflow: hidden;
-}
-
-.bar > span {
-  display: block;
-  height: 100%;
-  border-radius: 99px;
-  transition: width 0.25s ease;
-}
-
-.bar.over > span {
-  background: var(--danger) !important;
-}
-
-.macros {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
   gap: 12px;
-  margin-top: 14px;
+  margin-bottom: 12px;
 }
 
-.macro-label {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.8rem;
-  margin-bottom: 5px;
+.figure-big {
+  font-size: var(--fs-figure);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.figure-sub {
+  font-size: var(--fs-small);
   color: var(--muted);
+  margin-top: 2px;
 }
 
-.macro-label b {
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
+.stat-label {
+  font-size: var(--fs-small);
+  color: var(--muted);
+  margin-bottom: 2px;
 }
 
-/* ------------------------------------------------------------------- meals */
-
-.meal {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
+.stat-value {
+  font-size: 1.15rem;
+  font-weight: 500;
 }
 
-.meal h3 {
-  margin: 0;
-  font-size: 0.95rem;
-  font-weight: 600;
-  text-transform: capitalize;
+/* The week's training volume is this screen's main data, so it carries the data hue. */
+.stat-lead {
+  color: var(--accent);
 }
+
+/* --------------------------------------------------------------- rows */
 
 .entry {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 0;
-  border-top: 1px solid var(--border);
+  gap: 12px;
+  min-height: 52px;
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
 }
 
 .entry-main {
@@ -216,19 +248,72 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 0.95rem;
+  font-weight: 500;
 }
 
 .entry-sub {
-  font-size: 0.78rem;
+  font-size: var(--fs-small);
   color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 
-.entry-kcal {
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  font-size: 0.95rem;
+.entry-value {
+  font-weight: 500;
+  white-space: nowrap;
+  text-align: right;
+}
+
+/* A row that opens another screen. */
+.row-link {
+  color: inherit;
+  text-decoration: none;
+  border-top: 0;
+  padding: 4px 0 0;
+}
+
+.row-link .entry-name {
+  white-space: normal;
+}
+
+.row-link > .entry-sub {
+  font-size: 1.4rem;
+}
+
+/* The planned session, one lift per row: what, how much, and what it was last time. */
+.plan-list {
+  list-style: none;
+  margin: 4px 0 16px;
+  padding: 0;
+}
+
+.plan-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.plan-list li:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.plan-list .entry-name {
+  flex: 1;
+}
+
+.plan-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  margin-bottom: 12px;
+}
+
+.plan-meta a {
+  white-space: nowrap;
 }
 
 /* --------------------------------------------------------------- controls */
@@ -236,20 +321,24 @@ body {
 button,
 .btn {
   font: inherit;
+  font-weight: 500;
   color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 9px 13px;
+  background: var(--raised);
+  border: 0;
+  border-radius: 999px;
+  padding: 0 18px;
   cursor: pointer;
-  /* 44px min target: this gets tapped with a thumb, often one-handed. */
-  min-height: 40px;
+  /* 44px: this gets tapped with a thumb, often one-handed, often with chalk on it. */
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.12s ease,
+    opacity 0.12s ease;
 }
 
 button:active,
@@ -257,36 +346,47 @@ button:active,
   transform: scale(0.97);
 }
 
+button:focus-visible,
+.btn:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
 button:disabled {
-  opacity: 0.45;
+  opacity: 0.4;
   cursor: default;
 }
 
+@media (hover: hover) {
+  button:not(:disabled):hover,
+  .btn:hover {
+    opacity: 0.85;
+  }
+}
+
 .btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #16181d;
-  font-weight: 650;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
 }
 
 .btn-ghost {
   background: transparent;
-  border-color: transparent;
   color: var(--muted);
-  padding: 6px 8px;
-  min-height: 32px;
+  padding: 0 10px;
 }
 
 .btn-danger {
-  color: var(--danger);
-  border-color: transparent;
   background: transparent;
+  color: var(--negative);
+  padding: 0 12px;
 }
 
 .btn-row {
   display: flex;
-  gap: 8px;
-  margin: 12px 16px;
+  gap: 10px;
+  margin: var(--gap) 16px;
 }
 
 .btn-row > * {
@@ -297,13 +397,18 @@ input,
 select {
   font: inherit;
   color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 10px 12px;
+  background: var(--raised);
+  border: 0;
+  border-radius: var(--radius-field);
+  padding: 0 14px;
+  min-height: 46px;
   width: 100%;
   /* 16px keeps iOS from zooming the viewport on focus. */
   font-size: 16px;
+}
+
+input::placeholder {
+  color: var(--faint);
 }
 
 /* iOS Safari draws a date input as a native control: it ignores width: 100% in favour of its
@@ -313,9 +418,9 @@ input[type='date'] {
   -webkit-appearance: none;
   appearance: none;
   min-width: 0;
-  /* Pin it to a text input's height (line-height + padding + border): the native control is
-     taller, and without the native look an empty one collapses to its padding. */
-  height: calc(1.45em + 22px);
+  /* Pinned to the text inputs' min-height: the native control is taller, and without the
+     native look an empty one collapses. */
+  height: 46px;
 }
 
 input[type='date']::-webkit-date-and-time-value {
@@ -325,19 +430,20 @@ input[type='date']::-webkit-date-and-time-value {
 
 input:focus,
 select:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: -1px;
+  outline: 2px solid var(--text);
+  outline-offset: 0;
 }
 
 label {
   display: block;
-  font-size: 0.8rem;
+  font-size: var(--fs-small);
+  font-weight: 500;
   color: var(--muted);
-  margin-bottom: 5px;
+  margin-bottom: 7px;
 }
 
 .field {
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .grid-2 {
@@ -345,13 +451,7 @@ label {
   /* minmax(0, …) rather than 1fr: a bare 1fr won't shrink below its content's minimum width,
      so one wide control (a native date picker) would push its column past the card edge. */
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 10px;
-}
-
-.grid-4 {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: 12px;
 }
 
 /* --------------------------------------------------------------- tab bar */
@@ -364,113 +464,84 @@ label {
   height: calc(var(--tab-h) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
   display: flex;
-  background: var(--surface);
-  border-top: 1px solid var(--border);
+  justify-content: center;
+  background: var(--ground);
+  border-top: 1px solid var(--rule);
   z-index: 20;
 }
 
 .tabs a {
   flex: 1;
+  max-width: 200px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  color: var(--muted);
+  gap: 3px;
+  color: var(--nav);
   text-decoration: none;
-  font-size: 0.68rem;
+  font-size: 12px;
+  font-weight: 500;
   -webkit-tap-highlight-color: transparent;
 }
 
+/* The active tab is marked by brightness alone, never by the accent. */
 .tabs a.active {
-  color: var(--accent);
+  color: var(--text);
 }
 
 .tabs svg {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
 }
 
-/* --------------------------------------------------------------- add flow */
+/* ------------------------------------------------------- exercise picker */
 
-.search-wrap {
-  padding: 0 16px;
+.list {
+  margin: 8px 0 0;
 }
 
 .result {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
   text-align: left;
-  padding: 11px 14px;
-  border: 0;
-  border-bottom: 1px solid var(--border);
+  padding: 10px 0;
   border-radius: 0;
   background: transparent;
+  border-top: 1px solid var(--rule);
   min-height: 56px;
-}
-
-.result:first-child {
-  border-top: 1px solid var(--border);
-}
-
-.list {
-  margin: 12px 0;
+  font-weight: 400;
 }
 
 .chip {
-  font-size: 0.72rem;
-  color: var(--muted);
-  background: var(--surface-2);
-  border-radius: 99px;
-  padding: 2px 8px;
+  font-size: var(--fs-small);
+  color: var(--text);
+  background: var(--raised);
+  border-radius: 999px;
+  padding: 3px 10px;
   white-space: nowrap;
+  flex: none;
 }
 
 /* ------------------------------------------------------------ lifting sets */
 
-/* A planned set waiting to be started. Two lines — which set, and the numbers it will
-   start from — so the commitment is readable before it is tapped. */
+/* A planned set waiting to be started: which set, and the numbers it will start from. */
 .chip-row {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .chip-btn {
   flex-direction: column;
   align-items: flex-start;
   gap: 1px;
-  padding: 7px 11px;
-  font-size: 0.88rem;
+  padding: 9px 16px;
+  border-radius: var(--radius-field);
   line-height: 1.25;
-}
-
-/* An exercise card's heading: the name and its chips together on the left, Remove on the
-   right. The name and chips wrap among themselves, so Remove never drops onto a line alone. */
-.lift-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.lift-title {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-}
-
-.lift-head h3 {
-  margin: 0;
-  font-size: 0.95rem;
-  font-weight: 600;
-  text-transform: capitalize;
 }
 
 /* The sets already logged on this card, between "last time" and what is still to start. */
@@ -478,10 +549,10 @@ label {
   margin-bottom: 10px;
 }
 
-/* One logged set, editable where it sits. */
+/* One logged set, editable where it sits. The lime dot is the record that it happened. */
 .set-row {
-  padding: 9px 0;
-  border-top: 1px solid var(--border);
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
 }
 
 .set-row-head {
@@ -489,7 +560,18 @@ label {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
+}
+
+.set-row-head .entry-name::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-right: 10px;
+  vertical-align: 1px;
 }
 
 /* reps  x  weight  unit  remove — the two inputs take all the slack, because a phone has
@@ -498,52 +580,213 @@ label {
   display: grid;
   grid-template-columns: 1fr auto 1fr auto auto;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .set-row-fields input {
   text-align: center;
-  font-variant-numeric: tabular-nums;
 }
 
 .toggle {
-  font-size: 0.78rem;
-  padding: 4px 10px;
-  min-height: 30px;
-  border-radius: 99px;
+  font-size: var(--fs-small);
+  padding: 0 12px;
+  min-height: 32px;
   color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--raised);
 }
 
 .toggle[aria-pressed='true'] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #16181d;
-  font-weight: 650;
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
 }
 
+/* ------------------------------------------------------- strength milestones */
+
+/* An unlocked milestone: data, so it carries the data hue — as a pale pill, not a fill. */
+.badge {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border-radius: 999px;
+  padding: 5px 12px;
+  white-space: nowrap;
+}
+
+.next-up {
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+
+.bar {
+  height: 8px;
+  background: var(--raised);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.25s ease;
+}
+
+/* ---------------------------------------------------- milestone celebration */
+
+.celebrate {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgb(0 0 0 / 0.78);
+  animation: celebrate-in 0.25s ease-out;
+}
+
+.celebrate-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 340px;
+  text-align: center;
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  padding: 28px 22px 22px;
+  animation: celebrate-pop 0.42s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+
+.celebrate-kicker {
+  color: var(--accent);
+  font-weight: 600;
+  margin-top: 14px;
+}
+
+.celebrate-title {
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin: 0 0 6px;
+}
+
+.celebrate-detail {
+  color: var(--muted);
+}
+
+.celebrate-also {
+  margin-top: 12px;
+  font-size: var(--fs-small);
+  color: var(--accent);
+}
+
+/* Confetti without a dependency: 24 spans flung from the top on staggered delays.
+   --i is set per span so each one gets its own angle, drift and timing. */
+.confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti i {
+  position: absolute;
+  top: -12px;
+  left: calc(var(--i) * 4.1%);
+  width: 9px;
+  height: 14px;
+  opacity: 0;
+  background: var(--accent);
+  animation: confetti-fall 2.4s linear forwards;
+  animation-delay: calc(var(--i) * 55ms);
+}
+
+.confetti i:nth-child(3n) {
+  background: var(--text);
+}
+.confetti i:nth-child(3n + 1) {
+  background: var(--faint);
+}
+.confetti i:nth-child(4n) {
+  border-radius: 50%;
+}
+
+@keyframes confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(105vh) rotate(720deg);
+  }
+}
+
+@keyframes celebrate-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes celebrate-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.82) translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Someone who asked for less motion still gets the announcement, just without the
+   flinging. */
+@media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
+  }
+  .celebrate,
+  .celebrate-card {
+    animation: none;
+  }
+  button,
+  .btn {
+    transition: none;
+  }
+}
+
+/* --------------------------------------------------------------- feedback */
+
+/* A toast floats, so it is the one thing allowed a shadow. */
 .toast {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
   bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 16px);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  color: var(--text);
-  padding: 10px 16px;
-  border-radius: 99px;
-  font-size: 0.88rem;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 500;
+  padding: 11px 18px;
+  border-radius: 999px;
+  font-size: var(--fs-small);
   z-index: 40;
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.35);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4); /* taste-skill-ignore: floats over content */
 }
 
 .error {
-  color: var(--danger);
-  font-size: 0.85rem;
+  color: var(--negative);
+  font-size: var(--fs-small);
   margin: 8px 0 0;
 }
 
 .spinner {
   text-align: center;
   color: var(--muted);
-  padding: 30px;
+  padding: 32px;
 }

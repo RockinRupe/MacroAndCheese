@@ -1,19 +1,18 @@
 # macro-and-cheese
 
-A personal food, bodyweight and training tracker. Single user, self-hosted, phone-first.
+A personal training and bodyweight tracker. Single user, self-hosted, phone-first.
 All your data lives in one SQLite file you own.
+
+Food tracking (log, library, USDA lookup, recipes, targets) existed and is **shelved** —
+removed from the app, with its tables and data left in the database. Bringing it back is
+on the [roadmap](roadmap.md#bring-back-food-tracking).
 
 ## What it does
 
-- **Food log** — daily calories and macros against date-effective targets, grouped by meal.
-- **Food library** — the things you actually eat. Enter label values per serving; the app
-  converts and stores them per 100 g.
-- **USDA lookup** — optional. Searches FoodData Central when your library has no match.
-- **Recipes** — build a meal once, log it by the bowl.
 - **Bodyweight** — daily weigh-ins with a 7-day trend line, because the raw number is mostly water.
 - **Training** — workouts, sets, PRs, and "what did I do last time" for every exercise. Plus cardio.
-- **Trends** — weekly rollups of calories, weight change and training volume.
-- **Export** — JSON of every table, CSV of the food log, and automatic daily backups.
+- **Trends** — weekly rollups of weight change and training volume.
+- **Export** — JSON of every table and automatic daily backups.
 
 ## Running it
 
@@ -79,15 +78,6 @@ If the phone cannot connect, `logs\server.log` is the first place to look.
 
 To remove it: `powershell -ExecutionPolicy Bypass -File scripts\uninstall-autostart.ps1`.
 
-### Optional: USDA food search
-
-Get a free key at [fdc.nal.usda.gov/api-key-signup](https://fdc.nal.usda.gov/api-key-signup),
-then paste it into **Settings → USDA food search**. It is stored on your own server and never
-sent back to the browser. You can also set `USDA_API_KEY` in the environment instead, which
-takes precedence.
-
-Without a key everything else works; you just enter foods by hand.
-
 ## Your data
 
 - Everything is in `data/macro-and-cheese.db` — plain SQLite, openable with any tool.
@@ -97,21 +87,16 @@ Without a key everything else works; you just enter foods by hand.
   disk as the database does not survive that disk failing. Optional; unset behaves exactly
   as above. Windows example:
   `MAC_BACKUP_DIR=C:\Users\<you>\OneDrive\macro-and-cheese-backups`
-- **Settings → Your data** exports the full database as JSON, or the food log as CSV.
+- **Settings → Your data** exports the full database as JSON, including the shelved food
+  tables.
 
 ## Design rules
 
-Three rules the code holds to everywhere. They are why the numbers stay trustworthy:
+The rule the code holds to everywhere: **storage is metric; imperial exists only at the
+display edge.** kg, cm, km in the database; lb and inches are a rendering choice.
 
-1. **Food macros are stored per 100 g.** Never per serving. `serving_grams` converts.
-2. **Log entries snapshot their macros.** Correcting a food next year does not rewrite last
-   March's totals. Recipes are the deliberate exception — they are a living definition, so
-   fixing an ingredient fixes the recipe.
-3. **Storage is metric; imperial exists only at the display edge.** kg, cm, km in the
-   database; lb and inches are a rendering choice.
-
-Targets are date-effective for the same reason: raising your calories in June must not
-retroactively mark May as a failure.
+Two more rules governed food and apply again when it returns: macros stored per 100 g, and
+log entries snapshotting their macros. See the roadmap entry.
 
 ## Layout
 

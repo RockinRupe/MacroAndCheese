@@ -94,6 +94,7 @@ export default function Train() {
 
       {date === todayStr() && liftDate === null && !cardio && (
         <PlannedSession
+          units={units}
           onStart={(s) => {
             setSeed(s);
             setLiftDate(date);
@@ -110,7 +111,7 @@ export default function Train() {
 
       {day.data?.workouts.map((w) => (
         <div className="card" key={w.id}>
-          <div className="meal">
+          <div className="card-head">
             <h3>{w.name || 'Workout'}</h3>
             <span className="entry-sub">
               {/* Tonnage to the tenth of a pound is noise; whole units read better. */}
@@ -196,12 +197,10 @@ export default function Train() {
 
       {!lifting && !cardio && (
         <div className="btn-row">
-          {/* One unsaved workout at a time: with one open elsewhere, the card above leads to it. */}
-          {liftDate === null && (
-            <button className="btn-primary" onClick={() => setLiftDate(date)}>
-              + Lift
-            </button>
-          )}
+          {/* One unsaved workout at a time: with one open elsewhere, the card above leads to it.
+              Secondary on purpose: on a planned day "Start" above is the screen's one primary
+              action, and this is the way in for an unplanned session. */}
+          {liftDate === null && <button onClick={() => setLiftDate(date)}>+ Lift</button>}
           <button onClick={() => setCardio(true)}>+ Cardio</button>
         </div>
       )}

@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App.js';
+// Self-hosted rather than from Google Fonts: the PWA's service worker caches it with the
+// app shell, so the face is the same with or without a signal at the gym.
+import '@fontsource-variable/inter';
 import './styles.css';
 
 const queryClient = new QueryClient({

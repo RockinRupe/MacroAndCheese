@@ -15,9 +15,9 @@ export default defineConfig({
       manifest: {
         name: 'macro-and-cheese',
         short_name: 'macros',
-        description: 'Personal food and training tracker',
-        theme_color: '#16181d',
-        background_color: '#16181d',
+        description: 'Personal training and bodyweight tracker',
+        theme_color: '#000000',
+        background_color: '#000000',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
