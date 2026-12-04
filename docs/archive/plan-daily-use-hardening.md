@@ -1,6 +1,6 @@
 # Implementation plan — hardening macro-and-cheese for daily use
 
-Source design: `design.md`. This plan is self-contained; you should not need to re-read the
+Source design: `design-daily-use-hardening.md`. This plan is self-contained; you should not need to re-read the
 design doc to implement it.
 
 ---
@@ -56,7 +56,7 @@ gaps separate it from a tool that can be trusted for years — four operational,
 | `CLAUDE.md` | **create** | 5 |
 | `README.md` | modify (3 separate sections) | 1, 2, 4 |
 
-Do **not** create or overwrite: `design.md`, anything in `data/`, any migration file.
+Do **not** create or overwrite: the design doc, anything in `data/`, any migration file.
 
 ---
 

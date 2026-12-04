@@ -100,7 +100,7 @@ Notes:
 - **The migration has no seed rows.** The presets live in TypeScript (section 2) because they are
   only read when a split is created.
 - Once this file is merged it can never be edited. Get the SQL right the first time, or fix it
-  with a later `004_…` file. The muscle-groups note (`design-muscle-groups.md`) will need its
+  with a later `004_…` file. The muscle-groups note (`docs/design-muscle-groups.md`) will need its
   own migration, which becomes `004`.
 
 ## 2. Shared schemas — `shared/src/schemas.ts`

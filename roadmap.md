@@ -2,7 +2,7 @@
 
 What's next for macro-and-cheese, roughly in priority order. Food tracking is shelved —
 see [Bring back food tracking](#bring-back-food-tracking). Completed work lives in
-`design.md` and `docs/archive/plan-daily-use-hardening.md`; this file is only what hasn't been done.
+`docs/archive/`; this file is only what hasn't been done.
 
 ## Fix autostart so the server survives a logon — awaiting a real logon to confirm
 
@@ -153,7 +153,7 @@ Known gaps:
 ## Organise exercises by muscle group
 
 Folders by muscle group in the exercise picker, which now holds 53 entries in one flat list.
-Sketched in [design-muscle-groups.md](design-muscle-groups.md) — an idea, not a plan. The
+Sketched in [design-muscle-groups.md](docs/design-muscle-groups.md) — an idea, not a plan. The
 open decision is one primary muscle per exercise (real folders) versus muscle tags (truthful
 but not folders); the note recommends the former and says why.
 

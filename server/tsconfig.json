@@ -12,5 +12,5 @@
     "verbatimModuleSyntax": false,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts", "../shared/src/**/*.ts"]
+  "include": ["src/**/*.ts", "scripts/**/*.ts", "../shared/src/**/*.ts"]
 }

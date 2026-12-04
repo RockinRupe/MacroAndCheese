@@ -1,6 +1,7 @@
 {
   "name": "macro-and-cheese",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "engines": { "node": ">=24.0.0 <25" },
   "scripts": {
@@ -10,6 +11,8 @@
     "build": "npm --prefix web run build",
     "start": "npm --prefix server run start",
     "test": "npm --prefix server run test",
+    "demo:seed": "npm --prefix server run demo:seed",
+    "demo": "npm --prefix server run demo",
     "install:all": "npm install && npm --prefix server install && npm --prefix web install"
   },
   "dependencies": {

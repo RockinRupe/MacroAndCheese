@@ -5,6 +5,7 @@ data/*.db
 data/*.db-shm
 data/*.db-wal
 data/backups/
+data/demo-backups/
 .env
 *.local
 

@@ -27,9 +27,12 @@ keep them in the JSON export's `TABLES` list. The last commit with the full food
   day key — a 9pm workout would file under tomorrow for anyone west of UTC.
 - Every `node:sqlite` call is confined to `server/src/db.ts` so the driver can be swapped in one
   file. Do not import `node:sqlite` anywhere else.
-- There is no authentication. Tailscale is the entire access control, and the GitHub repo is
-  private. Do not add anything that assumes an authenticated user, and do not suggest exposing
-  the server publicly without adding auth first.
+- There is no authentication. Tailscale is the entire access control. Do not add anything
+  that assumes an authenticated user, and do not suggest exposing the server publicly
+  without adding auth first.
+- The GitHub repo is public. Never commit a database, a backup, a `.env` or anything else
+  from `data/`. Screenshots come from the demo database (`npm run demo:seed`), never from
+  real data.
 - Planned work and known gaps are listed in `roadmap.md`. Check it before proposing new
   features, and add to it rather than starting a parallel list.
 - Backups honour `MAC_BACKUP_DIR`. `server/src/routes/export.ts` must compute the backup
