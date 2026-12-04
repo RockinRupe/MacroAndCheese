@@ -53,7 +53,7 @@ describe('health', () => {
   it('reports applied migrations', async () => {
     const res = await app.inject({ url: '/api/health' });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({ ok: true, db: 4 });
+    expect(res.json()).toMatchObject({ ok: true, db: 5 });
   });
 });
 
