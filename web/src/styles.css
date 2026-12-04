@@ -411,6 +411,23 @@ input::placeholder {
   color: var(--faint);
 }
 
+/* iOS Safari draws a date input as a native control: it ignores width: 100% in favour of its
+   own minimum width (pushing it past the edge of a grid cell and out of the card), adds its own
+   height, and centres the value. Strip the native look so it sizes like every other input. */
+input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  /* Pinned to the text inputs' min-height: the native control is taller, and without the
+     native look an empty one collapses. */
+  height: 46px;
+}
+
+input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
+
 input:focus,
 select:focus {
   outline: 2px solid var(--text);
@@ -431,7 +448,9 @@ label {
 
 .grid-2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax(0, …) rather than 1fr: a bare 1fr won't shrink below its content's minimum width,
+     so one wide control (a native date picker) would push its column past the card edge. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -523,6 +542,11 @@ label {
   padding: 9px 16px;
   border-radius: var(--radius-field);
   line-height: 1.25;
+}
+
+/* The sets already logged on this card, between "last time" and what is still to start. */
+.lift-sets {
+  margin-bottom: 10px;
 }
 
 /* One logged set, editable where it sits. The lime dot is the record that it happened. */

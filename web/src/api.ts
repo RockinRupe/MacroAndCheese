@@ -15,7 +15,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
-      headers: { 'content-type': 'application/json' },
+      // Only claim JSON when there is some. Fastify rejects a request that says
+      // application/json and carries an empty body, which is every DELETE — so with the header
+      // always set, deleting a workout, a log entry or a weigh-in failed outright.
+      headers: init?.body === undefined ? undefined : { 'content-type': 'application/json' },
       ...init,
     });
   } catch {

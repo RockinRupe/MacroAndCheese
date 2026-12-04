@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Exercise, type ExerciseHistory, type PlannedLift } from '../api.js';
 import {
@@ -40,8 +40,55 @@ interface Row {
   is_warmup: 0 | 1;
 }
 
-/** Monotonic per page load. Only ever compared for equality, never stored. */
+/** Monotonic per page load, and bumped past any restored draft's keys. Equality only. */
 let nextKey = 1;
+
+/**
+ * The session in progress, kept in localStorage on every edit so it survives switching tabs
+ * (which unmounts Train) and iOS reloading the PWA after it has sat in the background between
+ * sets. One draft at a time, for one date. It is only ever the unsaved form: nothing in it is
+ * converted yet, and saving the workout or cancelling it clears it.
+ */
+export interface Draft {
+  date: string;
+  seed?: Seed;
+  name: string;
+  picked: Exercise[];
+  rows: Row[];
+}
+
+const DRAFT_KEY = 'mac.workoutDraft';
+
+/** Storage can throw (private mode, blocked site data); a missing draft is the safe answer. */
+export function loadDraft(): Draft | null {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw) as Draft;
+    if (typeof d?.date !== 'string' || !Array.isArray(d.picked) || !Array.isArray(d.rows)) {
+      return null;
+    }
+    return d;
+  } catch {
+    return null;
+  }
+}
+
+function saveDraft(d: Draft): void {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+  } catch {
+    // Full or blocked: the session still works, it just won't survive leaving the tab.
+  }
+}
+
+export function clearDraft(): void {
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Nothing to do.
+  }
+}
 
 const rowValid = (r: Row): boolean =>
   Number(r.reps) > 0 && r.weight !== '' && Number(r.weight) >= 0;
@@ -96,10 +143,24 @@ export function WorkoutBuilder({
   // Seeded once, in the initialisers: a later refetch of the plan must not clobber edits in
   // progress. The day's name goes with it — the server's rotation matches workouts.name
   // against split day names, so a planned session saved without it breaks "what's next".
-  const [name, setName] = useState(seed?.dayName ?? '');
-  const [picked, setPicked] = useState<Exercise[]>(() => seed?.exercises.map((x) => x.exercise) ?? []);
-  const [rows, setRows] = useState<Row[]>([]);
-  const [picking, setPicking] = useState(!seed);
+  // A draft for this date wins over the seed: it is the same session, further along.
+  const [restored] = useState(() => {
+    const d = loadDraft();
+    return d?.date === date ? d : null;
+  });
+  const [name, setName] = useState(restored?.name ?? seed?.dayName ?? '');
+  const [picked, setPicked] = useState<Exercise[]>(
+    () => restored?.picked ?? seed?.exercises.map((x) => x.exercise) ?? [],
+  );
+  const [rows, setRows] = useState<Row[]>(() => {
+    for (const r of restored?.rows ?? []) nextKey = Math.max(nextKey, r.key + 1);
+    return restored?.rows ?? [];
+  });
+  const [picking, setPicking] = useState(!seed && picked.length === 0);
+
+  useEffect(() => {
+    saveDraft({ date, seed, name, picked, rows });
+  }, [date, seed, name, picked, rows]);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -153,8 +214,6 @@ export function WorkoutBuilder({
     setPicking(false);
   };
 
-  const unit = weightLabel(units);
-  const nameOf = (id: number) => picked.find((p) => p.id === id)?.name ?? '';
   const ready = rows.length > 0 && rows.every(rowValid);
 
   return (
@@ -172,48 +231,25 @@ export function WorkoutBuilder({
         </div>
       </div>
 
-      <div className="card">
-        <div className="card-head">
-          <h3>Sets logged</h3>
-          <span className="chip">{rows.length}</span>
-        </div>
-        {rows.length === 0 ? (
-          <p className="entry-sub" style={{ margin: 0 }}>
-            {picked.length > 0
-              ? 'Tap a set below as you start it; it lands here to fill in.'
-              : 'Add an exercise to get started.'}
-          </p>
-        ) : (
-          rows.map((r, i) => (
-            <SetRow
-              key={r.key}
-              n={i + 1}
-              label={nameOf(r.exercise_id)}
-              row={r}
-              unit={unit}
-              onChange={(patch) =>
-                setRows((cur) => cur.map((x) => (x.key === r.key ? { ...x, ...patch } : x)))
-              }
-              onRemove={() => setRows((cur) => cur.filter((x) => x.key !== r.key))}
-            />
-          ))
-        )}
-      </div>
-
       {picked.map((ex) => (
         <ExerciseBlock
           key={ex.id}
           exercise={ex}
           units={units}
           target={seed?.exercises.find((x) => x.exercise.id === ex.id)}
-          // Warmups do not pay off the plan: three working sets are still owed after one.
-          done={rows.filter((r) => r.exercise_id === ex.id && !r.is_warmup).length}
+          // Shown on the lift's own card so a set is filled in where it was tapped, but `rows`
+          // itself stays in tap order: that is what `position` saves, supersets and all.
+          rows={rows.filter((r) => r.exercise_id === ex.id)}
           onAddSet={(fill) =>
             setRows((cur) => [
               ...cur,
               { key: nextKey++, exercise_id: ex.id, is_warmup: 0, ...fill },
             ])
           }
+          onChangeSet={(key, patch) =>
+            setRows((cur) => cur.map((x) => (x.key === key ? { ...x, ...patch } : x)))
+          }
+          onRemoveSet={(key) => setRows((cur) => cur.filter((x) => x.key !== key))}
           onRemoveExercise={() => {
             setPicked((cur) => cur.filter((p) => p.id !== ex.id));
             setRows((cur) => cur.filter((r) => r.exercise_id !== ex.id));
@@ -240,6 +276,8 @@ export function WorkoutBuilder({
       <div className="btn-row">
         <button
           className="btn-primary"
+          // The longer label gets the wider share, so "(12 sets)" does not wrap on a phone.
+          style={{ flex: 2 }}
           disabled={!ready || save.isPending}
           onClick={() => save.mutate()}
         >
@@ -247,23 +285,35 @@ export function WorkoutBuilder({
             ? 'Saving…'
             : `Save workout (${rows.length} set${rows.length === 1 ? '' : 's'})`}
         </button>
-        <button onClick={onCancel}>Cancel</button>
+        <button
+          onClick={() => {
+            // Cancel now throws away something that would otherwise have survived, so a
+            // session with sets in it asks first.
+            if (rows.length === 0 || window.confirm('Discard this workout and its sets?')) onCancel();
+          }}
+        >
+          Cancel
+        </button>
       </div>
     </>
   );
 }
 
-/** One logged set, editable in place. Reps and weight are what actually happened. */
+/**
+ * One logged set, editable in place on its exercise's card. Reps and weight are what actually
+ * happened. `label` is "Set 2" or "Warmup"; `lift` is only for screen readers, since the card
+ * heading already names it visually.
+ */
 function SetRow({
-  n,
   label,
+  lift,
   row,
   unit,
   onChange,
   onRemove,
 }: {
-  n: number;
   label: string;
+  lift: string;
   row: Row;
   unit: string;
   onChange: (patch: Partial<Row>) => void;
@@ -272,9 +322,7 @@ function SetRow({
   return (
     <div className="set-row">
       <div className="set-row-head">
-        <span className="entry-name">
-          {n}. {label}
-        </span>
+        <span className="entry-name">{label}</span>
         <button
           className="toggle"
           aria-pressed={row.is_warmup === 1}
@@ -287,7 +335,7 @@ function SetRow({
         <input
           type="number"
           inputMode="numeric"
-          aria-label={`Reps, set ${n} (${label})`}
+          aria-label={`Reps, ${label} (${lift})`}
           value={row.reps}
           onChange={(e) => onChange({ reps: e.target.value })}
         />
@@ -296,12 +344,12 @@ function SetRow({
           type="number"
           inputMode="decimal"
           step="any"
-          aria-label={`Weight in ${unit}, set ${n} (${label})`}
+          aria-label={`Weight in ${unit}, ${label} (${lift})`}
           value={row.weight}
           onChange={(e) => onChange({ weight: e.target.value })}
         />
         <span className="entry-sub">{unit}</span>
-        <button className="btn-danger" aria-label={`Remove set ${n}`} onClick={onRemove}>
+        <button className="btn-danger" aria-label={`Remove ${label} (${lift})`} onClick={onRemove}>
           ×
         </button>
       </div>
@@ -313,15 +361,19 @@ function ExerciseBlock({
   exercise,
   units,
   target,
-  done,
+  rows,
   onAddSet,
+  onChangeSet,
+  onRemoveSet,
   onRemoveExercise,
 }: {
   exercise: Exercise;
   units: UnitSystem;
   target?: PlannedLift;
-  done: number;
+  rows: Row[];
   onAddSet: (fill: { reps: string; weight: string }) => void;
+  onChangeSet: (key: number, patch: Partial<Row>) => void;
+  onRemoveSet: (key: number) => void;
   onRemoveExercise: () => void;
 }) {
   const unit = weightLabel(units);
@@ -331,6 +383,8 @@ function ExerciseBlock({
   });
 
   const last = history.data?.last ?? null;
+  // Warmups do not pay off the plan: three working sets are still owed after one.
+  const done = rows.filter((r) => !r.is_warmup).length;
   const planned = target?.target_sets ?? 0;
   // The plan's sets still to start, by 0-based index, so set 2 of 3 knows it is set 2.
   const waiting = Array.from({ length: Math.max(0, planned - done) }, (_, i) => done + i);
@@ -371,6 +425,27 @@ function ExerciseBlock({
         <p className="entry-sub" style={{ margin: '0 0 8px' }}>
           First time logging this one.
         </p>
+      )}
+
+      {rows.length > 0 && (
+        <div className="lift-sets">
+          {rows.map((r, i) => {
+            // Numbered like the chips — working sets only — so the next chip's "Set 3"
+            // follows the logged "Set 2" even with a warmup in between.
+            const working = rows.slice(0, i + 1).filter((x) => !x.is_warmup).length;
+            return (
+              <SetRow
+                key={r.key}
+                label={r.is_warmup ? 'Warmup' : `Set ${working}`}
+                lift={exercise.name}
+                row={r}
+                unit={unit}
+                onChange={(patch) => onChangeSet(r.key, patch)}
+                onRemove={() => onRemoveSet(r.key)}
+              />
+            );
+          })}
+        </div>
       )}
 
       {waiting.length > 0 ? (
