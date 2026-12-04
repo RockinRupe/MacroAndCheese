@@ -173,7 +173,7 @@ export function WorkoutBuilder({
       </div>
 
       <div className="card">
-        <div className="meal">
+        <div className="card-head">
           <h3>Sets logged</h3>
           <span className="chip">{rows.length}</span>
         </div>
@@ -337,15 +337,10 @@ function ExerciseBlock({
 
   return (
     <div className="card">
-      <div className="meal">
+      {/* Name and Remove on one line; the chips get a line of their own, since a phone
+          has no room for a long name, two chips and a button side by side. */}
+      <div className="card-head">
         <h3>{exercise.name}</h3>
-        {target && <span className="chip">{targetLabel(target)}</span>}
-        {history.data?.best && (
-          <span className="chip">
-            best {displayWeight(history.data.best.weight_kg, units)} {unit} ×{' '}
-            {history.data.best.reps}
-          </span>
-        )}
         <button
           className="btn-ghost"
           aria-label={`Remove ${exercise.name}`}
@@ -354,6 +349,17 @@ function ExerciseBlock({
           Remove
         </button>
       </div>
+      {(target || history.data?.best) && (
+        <div className="chip-line">
+          {target && <span className="chip">{targetLabel(target)}</span>}
+          {history.data?.best && (
+            <span className="chip">
+              best {displayWeight(history.data.best.weight_kg, units)} {unit} ×{' '}
+              {history.data.best.reps}
+            </span>
+          )}
+        </div>
+      )}
 
       {last ? (
         <p className="entry-sub" style={{ margin: '0 0 8px' }}>
@@ -435,7 +441,7 @@ function ExercisePicker({
 
   return (
     <div className="card">
-      <div className="meal">
+      <div className="card-head">
         <h3>Pick an exercise</h3>
         <button className="btn-ghost" onClick={onClose}>
           Close

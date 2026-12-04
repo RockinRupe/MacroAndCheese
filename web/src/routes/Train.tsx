@@ -64,6 +64,7 @@ export default function Train() {
 
       {date === todayStr() && !adding && (
         <PlannedSession
+          units={units}
           onStart={(s) => {
             setSeed(s);
             setAdding('lift');
@@ -80,7 +81,7 @@ export default function Train() {
 
       {day.data?.workouts.map((w) => (
         <div className="card" key={w.id}>
-          <div className="meal">
+          <div className="card-head">
             <h3>{w.name || 'Workout'}</h3>
             <span className="entry-sub">
               {/* Tonnage to the tenth of a pound is noise; whole units read better. */}
@@ -168,9 +169,9 @@ export default function Train() {
 
       {!adding && (
         <div className="btn-row">
-          <button className="btn-primary" onClick={() => setAdding('lift')}>
-            + Lift
-          </button>
+          {/* Secondary on purpose: on a planned day "Start" above is the screen's one
+              primary action, and this is the way in for an unplanned session. */}
+          <button onClick={() => setAdding('lift')}>+ Lift</button>
           <button onClick={() => setAdding('cardio')}>+ Cardio</button>
         </div>
       )}

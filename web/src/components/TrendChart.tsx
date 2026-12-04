@@ -71,7 +71,7 @@ export function TrendChart({
             x2={W - pad.right}
             y1={y(v)}
             y2={y(v)}
-            stroke="var(--border)"
+            stroke="var(--grid)"
             strokeWidth="1"
           />
           <text

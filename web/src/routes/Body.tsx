@@ -11,6 +11,7 @@ import {
 } from '@shared/index.js';
 import { ErrorNote, Spinner, useToast } from '../components/Feedback.js';
 import { TrendChart } from '../components/TrendChart.js';
+import { OneRepMax } from '../components/OneRepMax.js';
 
 const RANGES = [
   { label: '30d', days: 30 },
@@ -111,7 +112,7 @@ export default function Body() {
       </div>
 
       <div className="card">
-        <div className="meal">
+        <div className="card-head">
           <h3>Trend</h3>
           <div style={{ display: 'flex', gap: 4 }}>
             {RANGES.map((r) => (
@@ -130,23 +131,30 @@ export default function Body() {
         {series.isLoading && <Spinner />}
         <ErrorNote error={series.error} />
 
-        {data && (
+        {data && !data.latest && (
+          <p className="entry-sub" style={{ margin: 0 }}>
+            No weigh-ins in this range yet. Log one above and the 7-day trend starts here.
+          </p>
+        )}
+
+        {data?.latest && (
           <>
-            <div className="kcal-head" style={{ marginBottom: 6 }}>
+            <div className="figure-head" style={{ marginBottom: 6 }}>
               <div>
-                <div className="kcal-big">
-                  {data.latest ? displayWeight(data.latest.trend_kg, units) : '—'}
+                <div className="figure-big">
+                  {displayWeight(data.latest.trend_kg, units)}
+                  <span className="figure-sub"> {unit}</span>
                 </div>
-                <div className="kcal-sub">trend {unit}</div>
+                <div className="figure-sub">7-day trend</div>
               </div>
               {change !== null && (
                 <div style={{ textAlign: 'right' }}>
-                  <div className="kcal-big" style={{ fontSize: '1.3rem' }}>
+                  <div className="figure-big" style={{ fontSize: 20 }}>
                     {/* A delta converts like a weight does, sign and all. */}
                     {change > 0 ? '+' : ''}
                     {displayWeight(change, units)}
                   </div>
-                  <div className="kcal-sub">over this range</div>
+                  <div className="figure-sub">over this range</div>
                 </div>
               )}
             </div>
@@ -168,7 +176,7 @@ export default function Body() {
                 <div className="entry-name">{friendlyDate(p.logged_on)}</div>
                 <div className="entry-sub">trend {displayWeight(p.trend_kg, units)}</div>
               </div>
-              <div className="entry-kcal">
+              <div className="entry-value">
                 {displayWeight(p.weight_kg, units)} {unit}
               </div>
               <button
@@ -182,6 +190,8 @@ export default function Body() {
           ))}
         </div>
       )}
+
+      <OneRepMax units={units} />
 
       {toast.node}
     </>

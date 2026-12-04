@@ -12,90 +12,6 @@ export const dateStr = z
 
 const nonNegative = z.number().nonnegative();
 
-export const mealSchema = z.enum(['breakfast', 'lunch', 'dinner', 'snack']);
-export type Meal = z.infer<typeof mealSchema>;
-export const MEALS: Meal[] = ['breakfast', 'lunch', 'dinner', 'snack'];
-
-export const foodSourceSchema = z.enum(['manual', 'usda', 'recipe']);
-
-/* ---------------------------------------------------------------- foods */
-
-/** Macros are ALWAYS per 100g. `serving_grams` describes one serving of the food. */
-export const foodInputSchema = z.object({
-  name: z.string().trim().min(1).max(200),
-  brand: z.string().trim().max(200).nullish(),
-  serving_label: z.string().trim().max(100).default('serving'),
-  serving_grams: z.number().positive().max(10_000),
-  kcal: nonNegative.max(2000),
-  protein_g: nonNegative.max(200),
-  carb_g: nonNegative.max(200),
-  fat_g: nonNegative.max(200),
-  fiber_g: nonNegative.max(200).default(0),
-});
-export type FoodInput = z.infer<typeof foodInputSchema>;
-
-export const foodSchema = foodInputSchema.extend({
-  id: z.number().int(),
-  source: foodSourceSchema,
-  fdc_id: z.string().nullable(),
-  is_archived: z.union([z.literal(0), z.literal(1)]),
-  created_at: z.string(),
-});
-export type Food = z.infer<typeof foodSchema>;
-
-export const foodPatchSchema = foodInputSchema.partial().extend({
-  is_archived: z.union([z.literal(0), z.literal(1)]).optional(),
-});
-
-/* ------------------------------------------------------------- food log */
-
-export const logEntryInputSchema = z
-  .object({
-    logged_on: dateStr,
-    meal: mealSchema,
-    food_id: z.number().int().nullish(),
-    recipe_id: z.number().int().nullish(),
-    grams: z.number().positive().max(10_000),
-    note: z.string().trim().max(500).nullish(),
-  })
-  .refine((v: { food_id?: number | null; recipe_id?: number | null }) =>
-    (v.food_id == null) !== (v.recipe_id == null), {
-    message: 'provide exactly one of food_id or recipe_id',
-  });
-export type LogEntryInput = z.infer<typeof logEntryInputSchema>;
-
-export const logEntryPatchSchema = z.object({
-  meal: mealSchema.optional(),
-  grams: z.number().positive().max(10_000).optional(),
-  note: z.string().trim().max(500).nullish(),
-});
-
-export const macrosSchema = z.object({
-  kcal: z.number(),
-  protein_g: z.number(),
-  carb_g: z.number(),
-  fat_g: z.number(),
-  fiber_g: z.number(),
-});
-export type MacrosDTO = z.infer<typeof macrosSchema>;
-
-/* ------------------------------------------------------------- recipes */
-
-export const recipeInputSchema = z.object({
-  name: z.string().trim().min(1).max(200),
-  note: z.string().trim().max(500).nullish(),
-  servings: z.number().positive().max(100).default(1),
-  items: z
-    .array(
-      z.object({
-        food_id: z.number().int(),
-        grams: z.number().positive().max(10_000),
-      }),
-    )
-    .min(1),
-});
-export type RecipeInput = z.infer<typeof recipeInputSchema>;
-
 /* -------------------------------------------------------------- weight */
 
 export const weightInputSchema = z.object({
@@ -117,6 +33,16 @@ export const measurementInputSchema = z.object({
   site: measurementSiteSchema,
   value_cm: z.number().positive().max(300),
 });
+
+export const oneRepMaxInputSchema = z.object({
+  exercise_id: z.number().int().positive(),
+  tested_on: dateStr,
+  // 700 kg is over 1,540 lb — above any single a human has pulled, so a slipped decimal
+  // is caught while nothing real is rejected.
+  weight_kg: z.number().positive().max(700),
+  note: z.string().trim().max(500).nullish(),
+});
+export type OneRepMaxInput = z.infer<typeof oneRepMaxInputSchema>;
 
 /* ------------------------------------------------------------ training */
 
@@ -207,16 +133,7 @@ export const cardioInputSchema = z.object({
   note: z.string().trim().max(500).nullish(),
 });
 
-/* ---------------------------------------------------- targets & settings */
-
-export const targetInputSchema = z.object({
-  effective_from: dateStr,
-  kcal: nonNegative.max(20_000),
-  protein_g: nonNegative.max(1000),
-  carb_g: nonNegative.max(2000),
-  fat_g: nonNegative.max(1000),
-});
-export type TargetInput = z.infer<typeof targetInputSchema>;
+/* ------------------------------------------------------------ settings */
 
 export const settingsSchema = z.object({
   units: z.enum(['imperial', 'metric']).default('imperial'),

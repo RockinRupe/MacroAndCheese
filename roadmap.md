@@ -1,7 +1,8 @@
 # Roadmap
 
-What's next for macro-and-cheese, roughly in priority order. Completed work lives in
-`design.md` and `plan-daily-use-hardening.md`; this file is only what hasn't been done.
+What's next for macro-and-cheese, roughly in priority order. Food tracking is shelved —
+see [Bring back food tracking](#bring-back-food-tracking). Completed work lives in
+`design.md` and `docs/archive/plan-daily-use-hardening.md`; this file is only what hasn't been done.
 
 ## Fix autostart so the server survives a logon — awaiting a real logon to confirm
 
@@ -62,7 +63,7 @@ most naturally by reusing the existing set-entry form pre-filled with the workou
 
 Worth deciding when starting: whether editing a workout's date moves it between days, and
 what happens to the PR history in `GET /api/exercises/:id/history` when a set is edited
-down. Unlike the food log, workouts are not snapshot data, so editing one genuinely rewrites
+down. Unlike the (shelved) food log, workouts are not snapshot data, so editing one genuinely rewrites
 what the history shows.
 
 ## Lifting splits — built
@@ -71,14 +72,14 @@ Choose a split (PPL, Upper/Lower, Bro split, PPL+UL), pick the starting day, and
 session load its planned lifts as a list of sets to tap as you start them, each prefilled from
 the matching set of last session; the next
 session defaults to the next day in rotation. Designed in
-[design-lifting-splits.md](design-lifting-splits.md), planned in
-[plan-lifting-splits.md](plan-lifting-splits.md).
+[design-lifting-splits.md](docs/archive/design-lifting-splits.md), planned in
+[plan-lifting-splits.md](docs/archive/plan-lifting-splits.md).
 
 **Built:** migration `003_lifting_splits.sql`, presets, the split routes, and
 `GET /api/training/next` (`server/src/routes/splits.ts`), with tests in
 `server/test/splits.test.ts`.
 
-**Web built** ([plan-lifting-splits-web.md](plan-lifting-splits-web.md)): `WorkoutBuilder`
+**Web built** ([plan-lifting-splits-web.md](docs/archive/plan-lifting-splits-web.md)): `WorkoutBuilder`
 extracted to `web/src/components/` with a `seed` prop and remove-exercise, `PlannedSession` card on
 Train, a `/splits` page linked from Settings, and plan write-back on save. Still wants the manual
 phone check in section 7 of the web plan.
@@ -107,6 +108,48 @@ Known gaps:
 - Day names must be unique within a split (case-insensitive), so a six-day PPL x 2 with
   repeated names is not possible.
 
+## One-rep maxes and milestones — built
+
+A place to record tested one-rep maxes for the big four — Back Squat, Bench Press, Deadlift,
+Overhead Press — on the Body page, with the milestones they unlock.
+
+These are **typed in after an actual attempt**, deliberately not the `e1rm` that
+`server/src/routes/training.ts` derives from logged sets. That one exists to rank sets against
+each other and its header says it is never to be shown as a number to go and attempt; this is
+what was actually lifted for a single.
+
+**Built:** migration `005_one_rep_max.sql` (the `one_rep_max` table, plus `exercises.rm_order`
+carrying both which lifts are tracked and the order they display in), `server/src/routes/
+strength.ts`, the milestone rules in `shared/src/strength.ts`, and `web/src/components/
+OneRepMax.tsx`. Tests in `server/test/strength.test.ts`.
+
+Milestone thresholds are in **pounds**, which is not a lapse in the metric storage rule: the
+1,000 lb club is a proper noun and "three plates" counts 45 lb plates. Comparing in pounds via
+`kgToLb` also dodges a rounding trap — three maxes each typed in pounds and stored as kg
+rounded to the milligram can sum a gram under a kg threshold while the screen reads exactly
+1,000. There is a test pinning a total of exactly 1,000.
+
+A total needs all three of squat, bench and deadlift recorded. A 500 squat and a 600 deadlift
+are 1,100 lb and still not a club, because nobody has benched yet — the badge arrives the day
+the third number does rather than having to be taken back. Milestones are computed on read from
+best-ever maxes, so they cannot be lost to a bad day later, and fixing a typo in a max fixes the
+badges with it.
+
+Unlocking one raises a full-screen announcement with confetti, dismissed by hand. `PUT
+/api/one-rep-max` works out what was unlocked by comparing the state either side of the write,
+so a reinstalled phone cannot re-fire every badge at once.
+
+Known gaps:
+
+- No UI for which lifts are tracked or in what order; `rm_order` is set by migration, so
+  changing the four means SQL.
+- Bodyweight-relative milestones (a bodyweight bench, a 2x bodyweight deadlift) are not in.
+  The weigh-in data is there, but a milestone that can be lost by gaining weight needs a
+  stored "achieved" record rather than being computed on read.
+- The celebration fires only on the device that recorded the max. Hitting a milestone and
+  then opening the app elsewhere shows the badge without the announcement.
+- Nothing links a recorded max to the session it was hit in.
+
 ## Organise exercises by muscle group
 
 Folders by muscle group in the exercise picker, which now holds 53 entries in one flat list.
@@ -114,12 +157,50 @@ Sketched in [design-muscle-groups.md](design-muscle-groups.md) — an idea, not 
 open decision is one primary muscle per exercise (real folders) versus muscle tags (truthful
 but not folders); the note recommends the former and says why.
 
+## Bring back food tracking
+
+Shelved on 2026-12-04 to focus the app on training and bodyweight. **Removed from the code,
+not from the database**: `foods`, `recipes`, `recipe_items`, `food_log` and `targets` still hold
+every row logged before that date, and the JSON export still includes them. No migration
+dropped anything, and none should.
+
+The full implementation is in git at commit `dc37a83` — restore from there rather than
+rewriting:
+
+- Server: `server/src/routes/{foods,log,recipes,targets}.ts`, `server/src/usda.ts`, the
+  `PUT /api/settings/usda-key` route, the food-log CSV export (`/api/export.csv`, `toCsv`,
+  `foodLogRows`), and the calorie/protein averages and `days_logged` in
+  `server/src/routes/stats.ts`.
+- Shared: `shared/src/nutrition.ts` (macro math; `ema` and `mean` now live in
+  `shared/src/stats.ts`) and the food, log, recipe, meal and target schemas in
+  `shared/src/schemas.ts`.
+- Web: `Today`, `AddFood`, `Foods`, `FoodForm`, `Recipes`, `MacroBars`, the targets and USDA
+  cards in Settings, the calorie rows in Trends, and the Today and Foods tabs.
+- Tests: `server/test/recipes.test.ts`, and the food, log, snapshot and target suites in
+  `server/test/api.test.ts`, `export.test.ts` and `nutrition.test.ts`.
+
+Rules it must come back with — each was learned the hard way:
+
+1. **Macros stored per 100 g, never per serving.** `serving_grams` converts; the food form
+   converts label values on save and that is the only place it happens.
+2. **`food_log` rows snapshot their macros** — correcting a food must never rewrite history.
+   Recipes are the deliberate exception: totals computed on read, so fixing an ingredient
+   fixes the recipe. Both are pinned by tests at `dc37a83`; restore those tests first.
+3. **`round1()` keeps its `1e-9` epsilon.** Identical arithmetic reached by different routes
+   lands either side of a `.x5` boundary (`9.5/150*100*0.75` is `4.749999999999999`), which
+   once showed one recipe as 4.8 g fat on one screen and 4.7 on another.
+4. Targets stay date-effective, so raising a target does not recolour past days.
+
+Worth deciding on the way back: where it lives in the nav now that Train is the home screen,
+and whether the restyled design (done after the shelving) needs its own take on the macro
+bars.
+
 ## Already known, not yet scheduled
 
 Carried over from the daily-use hardening — these were documented as gaps, not fixed:
 
 - **Offline errors don't surface.** With the server unreachable, no screen shows an error:
-  Body shows stale cached numbers as if live, Today spins, Trends renders blank. The
+  Body shows stale cached numbers as if live, Trends renders blank. The
   "Can't reach the server" message in `web/src/api.ts` has therefore never been displayed.
 - **No offline write queue.** Logging requires the server to be reachable, so there is no
-  way to log a meal in a gym basement with no signal.
+  way to log a set in a gym basement with no signal.

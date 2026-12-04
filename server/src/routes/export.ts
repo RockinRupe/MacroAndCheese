@@ -11,6 +11,9 @@ import { todayStr } from '../shared.js';
  * endpoints (plus the .db file itself) are what makes that survivable.
  */
 
+// The food tables are still listed although food tracking is shelved (see roadmap.md):
+// their rows remain in the database, and an export that silently dropped them would be
+// the one way to lose that history.
 const TABLES = [
   'foods',
   'recipes',
@@ -34,34 +37,6 @@ export function dumpAll(db: Db): Record<string, unknown[]> {
     out[table] = db.all(`SELECT * FROM ${table}`);
   }
   return out;
-}
-
-/** RFC 4180 quoting: wrap in quotes and double any quote inside. */
-function csvCell(value: unknown): string {
-  if (value === null || value === undefined) return '';
-  const s = String(value);
-  return /[",\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
-}
-
-export function toCsv(rows: Record<string, unknown>[]): string {
-  if (rows.length === 0) return '';
-  const headers = Object.keys(rows[0]!);
-  const lines = [headers.join(',')];
-  for (const row of rows) {
-    lines.push(headers.map((h) => csvCell(row[h])).join(','));
-  }
-  // CRLF: Excel is the most likely destination for a CSV on Windows.
-  return lines.join('\r\n');
-}
-
-/** The food log flattened into the one table a spreadsheet actually wants. */
-export function foodLogRows(db: Db) {
-  return db.all<Record<string, unknown>>(
-    `SELECT l.logged_on AS date, l.meal, l.label AS food, l.grams,
-            l.kcal, l.protein_g, l.carb_g, l.fat_g, l.fiber_g, l.note
-       FROM food_log l
-      ORDER BY l.logged_on ASC, l.id ASC`,
-  );
 }
 
 const KEEP_BACKUPS = 14;
@@ -113,16 +88,6 @@ export function exportRoutes(app: FastifyInstance, db: Db, dbPath: string = DB_P
       `attachment; filename="macro-and-cheese-${todayStr()}.json"`,
     );
     return { exported_at: new Date().toISOString(), ...dumpAll(db) };
-  });
-
-  app.get('/api/export.csv', async (_req, reply) => {
-    reply
-      .header('content-type', 'text/csv; charset=utf-8')
-      .header(
-        'content-disposition',
-        `attachment; filename="food-log-${todayStr()}.csv"`,
-      );
-    return toCsv(foodLogRows(db));
   });
 
   app.post('/api/backup', async () => {

@@ -71,7 +71,7 @@ export default function Splits() {
           <h2>{split.name}</h2>
           {split.days.map((d, i) => (
             <div key={d.id} style={{ marginTop: 10 }}>
-              <div className="meal">
+              <div className="card-head">
                 <h3>
                   {i + 1}. {d.name}
                 </h3>
@@ -136,7 +136,7 @@ export default function Splits() {
 
       {presets.data && (
         <div className="card">
-          <div className="meal">
+          <div className="card-head">
             <h2 style={{ margin: 0 }}>{split ? 'Start a different split' : 'Choose a split'}</h2>
             {split && (
               <button className="btn-ghost" onClick={() => setChoosing((c) => !c)}>
