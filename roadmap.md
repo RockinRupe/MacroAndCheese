@@ -4,6 +4,37 @@ What's next for macro-and-cheese, roughly in priority order. Food tracking is sh
 see [Bring back food tracking](#bring-back-food-tracking). Completed work lives in
 `docs/archive/`; this file is only what hasn't been done.
 
+## Training-focused revamp and going public — done 2026-12-04
+
+One day's work, in four parts:
+
+- **Food tracking shelved.** Removed from the code, kept in the database; see
+  [Bring back food tracking](#bring-back-food-tracking).
+- **Restyled** to a true-black, flat look: black ground, `#111` cards, a white pill for the
+  one primary action per screen, Inter, and lime (`#c6f24e`) used only on data (the trend
+  line, the lead stat, earned milestones). Light mode follows the system with the same rules
+  and a darker green. New tab icons for Train, Body and Settings. Train is the home screen,
+  and its planned-session card leads with "Next up", the lifts with targets and last weights,
+  and "Start {day}".
+- **Phone fixes (PR #3):** every delete had been failing (a JSON content-type sent with no
+  body), an unsaved workout now survives switching tabs and iOS reloading the PWA, each set
+  is logged on its own exercise card, and date inputs no longer spill out of their card on
+  iOS.
+- **Repo made public** as a portfolio piece: a visitor-facing README with screenshots, an MIT
+  licence, and demo data (`npm run demo:seed`, then `npm run demo` on :5176) so screenshots
+  never show real history. The demo keeps its own database, backup folder and port. Commits
+  now use the GitHub no-reply address.
+
+Known gaps:
+
+- **The iOS date-input fix is untested on an iPhone.** It was checked only in Chromium at
+  phone width; open Body and Train in Safari and confirm the date box stays inside its card.
+- **The unsaved-workout draft lives on one device** (localStorage). Starting a session on the
+  phone and opening the app elsewhere shows nothing in progress.
+- **README screenshots go stale** whenever the UI changes. They were captured with a
+  throwaway headless-Chrome script at 390×844, 2× scale, against the demo; a committed
+  `npm run screenshots` would make refreshing them one command.
+
 ## Fix autostart so the server survives a logon — awaiting a real logon to confirm
 
 The scheduled task started the server at logon and the server died within a minute, three
