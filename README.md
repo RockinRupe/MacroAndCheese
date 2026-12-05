@@ -25,10 +25,16 @@ SQLite file you own. No account, no cloud, no subscription.
   exercise's card, already filled in from the same set last session. A half-finished workout
   is kept on the phone, so switching apps or iOS reloading the page does not lose it.
 - **Bodyweight trend.** Daily weigh-ins drawn against a 7-day moving average, because the
-  number on the scale is mostly water.
+  number on the scale is mostly water. Each weigh-in records the time and which scale it was
+  on (home, gym, doctor, or one you name), since a morning and an evening reading, or two
+  scales, can differ by more than a week's real change. Tap a past day to correct it.
 - **One-rep maxes and milestones.** Record tested maxes for squat, bench, deadlift and overhead
-  press. They unlock plate milestones ("three plate squat") and total clubs ("1,000 lb club"),
-  with a celebration the moment one is reached.
+  press, and edit or delete them later. They unlock plate milestones ("three plate squat")
+  and total clubs (500, 750 and 1,000 lb), with a celebration the moment one is reached.
+- **Achievements.** Its own tab: every milestone grouped by club and lift, the date each was
+  unlocked, and a progress bar for the rest. The 1,200 and 1,500 lb clubs appear only once
+  the 1,000 is earned. **Total weight lifted** adds up every working set ever logged and
+  chases one goal that moves up every 500,000 lb, with no end.
 - **Weekly trends.** Training volume, sessions, cardio and weight change, week by week.
 - **Your data, always.** A JSON export of every table, and automatic daily backups made with
   SQLite's `VACUUM INTO`, so they are always consistent.
@@ -57,7 +63,8 @@ SQLite file you own. No account, no cloud, no subscription.
 - **Milestones are computed on read** from best-ever maxes. Fixing a typo fixes the badges,
   and nothing can be "lost" by a bad day later. A save compares state before and after the
   write to decide what was just unlocked, so reinstalling the app cannot re-fire every
-  celebration at once.
+  celebration at once. Unlock dates are replayed from the full history of maxes, so a total
+  is dated by the day its third lift went in.
 - **The database driver is confined to one file** (`server/src/db.ts`). `node:sqlite` is
   still experimental, and swapping it for `better-sqlite3` is a one-file change.
 - **Backups are written and listed through one function.** That rules out the classic bug
@@ -159,8 +166,8 @@ data/      the database and backups (gitignored)
 npm test
 ```
 
-Covers every API route, unit conversion, the trend maths, split rotation, milestone rules,
-and backup integrity: a backup must reopen as a real database with the same rows.
+Covers every API route, unit conversion, the trend maths, split rotation, milestone rules
+and unlock dates, the lifetime volume goal, and backup integrity: a backup must reopen as a real database with the same rows.
 
 ## Status
 
