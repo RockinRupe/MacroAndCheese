@@ -28,6 +28,12 @@ export interface Milestone {
   /** Canonical library name of the lift, or null for a total. */
   lift: string | null;
   threshold_lb: number;
+  /**
+   * Another milestone's id that has to be achieved before this one is shown at all. Kept
+   * for goals most lifters never get near: listing a 1,500 lb club to someone working
+   * towards 1,000 makes the page read as how far off they are, not how far they have come.
+   */
+  after?: string;
 }
 
 /**
@@ -43,13 +49,14 @@ const lift = (
   label: string,
 ): Milestone => ({ id, kind: 'lift', lift: name, threshold_lb, label, detail: `${threshold_lb} lb` });
 
-const total = (threshold_lb: number, label: string): Milestone => ({
+const total = (threshold_lb: number, label: string, after?: string): Milestone => ({
   id: `total-${threshold_lb}`,
   kind: 'total',
   lift: null,
   threshold_lb,
   label,
   detail: 'Squat + bench + deadlift',
+  ...(after ? { after } : {}),
 });
 
 /**
@@ -57,9 +64,13 @@ const total = (threshold_lb: number, label: string): Milestone => ({
  * plates, so "two plates" is 225: the way every gym says it.
  */
 export const MILESTONES: Milestone[] = [
+  total(500, '500 lb club'),
+  total(750, '750 lb club'),
   total(1000, '1,000 lb club'),
-  total(1200, '1,200 lb club'),
-  total(1500, '1,500 lb club'),
+  // Revealed once the 1,000 is in: few lifters go much past it, so these stay out of the
+  // count and the list until they are a realistic next step.
+  total(1200, '1,200 lb club', 'total-1000'),
+  total(1500, '1,500 lb club', 'total-1000'),
 
   lift('squat-225', 'Back Squat', 225, 'Two plate squat'),
   lift('squat-315', 'Back Squat', 315, 'Three plate squat'),
@@ -108,29 +119,70 @@ export interface MilestoneStatus {
    * showing a pounds-to-go figure that is already satisfied.
    */
   missing_lifts: string[];
+  /** The day it was first reached, 'YYYY-MM-DD'; null while still locked. */
+  achieved_on: string | null;
 }
 
 /**
- * Every milestone with where the lifter stands against it.
+ * Every milestone with where the lifter stands against it — every one that is shown, that
+ * is: a milestone with an `after` is left out until that one is achieved, so counts, the
+ * next goal and the full list all agree on what exists yet.
  *
  * `best` is best-ever per lift, not most recent, so a milestone is a thing that happened
  * and cannot be taken back by a bad day months later.
  */
-export function milestoneStatus(best: BestByLift): MilestoneStatus[] {
+export function milestoneStatus(
+  best: BestByLift,
+  dates: Record<string, string> = {},
+): MilestoneStatus[] {
   const missing = missingFromTotal(best);
-  return MILESTONES.map((m) => {
+  const all = MILESTONES.map((m) => {
     const isTotal = m.kind === 'total';
     const kg = isTotal ? totalKg(best) : (best[m.lift as string] ?? 0);
     const current_lb = kgToLb(kg);
     const missing_lifts = isTotal ? missing : [];
+    const achieved = current_lb >= m.threshold_lb && missing_lifts.length === 0;
     return {
       milestone: m,
-      achieved: current_lb >= m.threshold_lb && missing_lifts.length === 0,
+      achieved,
+      achieved_on: achieved ? (dates[m.id] ?? null) : null,
       current_lb,
       remaining_lb: Math.max(0, Math.round((m.threshold_lb - current_lb) * 10) / 10),
       missing_lifts,
     };
   });
+  const achieved = new Set(all.filter((s) => s.achieved).map((s) => s.milestone.id));
+  return all.filter((s) => !s.milestone.after || achieved.has(s.milestone.after));
+}
+
+/** One recorded max, as `milestoneDates` needs it: which lift, when, how heavy. */
+export interface MaxEntry {
+  lift: string;
+  tested_on: string;
+  weight_kg: number;
+}
+
+/**
+ * The day each milestone was first reached, replayed from the full history of maxes.
+ *
+ * Walks the days in order keeping a best-so-far per lift, so a total is dated by the day
+ * its third lift went in — the day it actually became a total — and a later, lighter
+ * attempt never moves a date. Days are processed whole: two maxes on one day count
+ * together, whatever order they were typed in.
+ */
+export function milestoneDates(entries: MaxEntry[]): Record<string, string> {
+  const days = [...new Set(entries.map((e) => e.tested_on))].sort();
+  const best: BestByLift = {};
+  const dates: Record<string, string> = {};
+  for (const day of days) {
+    for (const e of entries) {
+      if (e.tested_on === day && e.weight_kg > (best[e.lift] ?? 0)) best[e.lift] = e.weight_kg;
+    }
+    for (const s of milestoneStatus(best)) {
+      if (s.achieved && !dates[s.milestone.id]) dates[s.milestone.id] = day;
+    }
+  }
+  return dates;
 }
 
 /**
@@ -146,4 +198,54 @@ export function nextMilestone(statuses: MilestoneStatus[]): MilestoneStatus | nu
       (closest, s) => (closest === null || s.remaining_lb < closest.remaining_lb ? s : closest),
       null,
     );
+}
+
+/**
+ * Lifetime volume: every working set's weight × reps, added up across all training.
+ *
+ * Unlike the plate milestones this never runs out, so it is not a list of badges but one
+ * goal that moves: 50,000 lb, then 100,000, then 150,000, for as long as you keep lifting.
+ * Steps are in pounds for the same reason the plate milestones are — the round numbers
+ * worth chasing are the ones that read as round on screen.
+ */
+export const VOLUME_STEP_LB = 50_000;
+
+export interface VolumeGoal {
+  /** Everything lifted so far, in pounds. */
+  current_lb: number;
+  /** How many steps have been passed: 2 means 100,000 lb is behind you. */
+  passed: number;
+  /** The last step passed, in pounds; 0 before the first. */
+  last_lb: number;
+  /** The day the last step was passed; null before the first. */
+  last_on: string | null;
+  /** The goal being chased now. */
+  next_lb: number;
+  remaining_lb: number;
+}
+
+/** `days` is volume per training day in kg, in any order; days with no working sets may be omitted. */
+export function volumeGoal(days: { performed_on: string; volume_kg: number }[]): VolumeGoal {
+  const ordered = [...days].sort((a, b) => a.performed_on.localeCompare(b.performed_on));
+  let total_kg = 0;
+  let last_on: string | null = null;
+  let passed = 0;
+  for (const d of ordered) {
+    total_kg += d.volume_kg;
+    const now = Math.floor(kgToLb(total_kg) / VOLUME_STEP_LB);
+    if (now > passed) {
+      passed = now;
+      last_on = d.performed_on;
+    }
+  }
+  const current_lb = kgToLb(total_kg);
+  const next_lb = (passed + 1) * VOLUME_STEP_LB;
+  return {
+    current_lb,
+    passed,
+    last_lb: passed * VOLUME_STEP_LB,
+    last_on,
+    next_lb,
+    remaining_lb: Math.round((next_lb - current_lb) * 10) / 10,
+  };
 }

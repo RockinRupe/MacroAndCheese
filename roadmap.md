@@ -40,6 +40,22 @@ Known gaps:
   throwaway headless-Chrome script at 390×844, 2× scale, against the demo; a committed
   `npm run screenshots` would make refreshing them one command.
 
+## Editable maxes and an Achievements tab — done 2026-12-05
+
+A recorded max can now be edited (weight and date; the lift stays fixed) or deleted, from
+the "edit" link under each lift on Body. Before this, a lift with only one max had no way
+to reach its delete button. A fourth tab, Achievements, lists all 14 milestones grouped by
+clubs and by lift, with the date each was unlocked (replayed from max history, so a total
+is dated by the day its third lift went in) and progress bars for the rest.
+Above them, **Total weight lifted**: lifetime volume (working sets, weight × reps, warm-ups
+out) chasing one goal that moves up every 50,000 lb forever, with the date the last step was
+passed. It is not counted in the 14.
+Clubs are now 500, 750 and 1,000 lb; the 1,200 and 1,500 lb clubs stay hidden (and out of the
+count) until the 1,000 is earned, via a milestone's `after` field in `shared/src/strength.ts`.
+
+Known gap: the Milestones card on Body shows "Next: 1,000 lb club" and then the 1,000 lb
+club again underneath when the club is also the closest milestone.
+
 ## Weigh-in time and scale — done 2026-12-05
 
 Each weigh-in now records the time it was taken (defaults to now, editable) and which scale

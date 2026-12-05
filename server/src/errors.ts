@@ -13,6 +13,7 @@ export class HttpError extends Error {
 
 export const notFound = (what: string) => new HttpError(404, `${what} not found`);
 export const badRequest = (msg: string) => new HttpError(400, msg);
+export const conflict = (msg: string) => new HttpError(409, msg);
 
 /**
  * Parse with a zod schema, converting a failure into a 400 that names the offending

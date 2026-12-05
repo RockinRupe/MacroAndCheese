@@ -1,10 +1,13 @@
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '../db.js';
-import { notFound, parse } from '../errors.js';
+import { conflict, notFound, parse } from '../errors.js';
 import {
+  milestoneDates,
   milestoneStatus,
   oneRepMaxInputSchema,
+  oneRepMaxUpdateSchema,
   totalKg,
+  volumeGoal,
   type BestByLift,
   type MilestoneStatus,
 } from '../shared.js';
@@ -65,10 +68,30 @@ export function strengthState(db: Db) {
     if (l.best) best[l.exercise.name] = l.best.weight_kg;
   }
 
+  const dates = milestoneDates(
+    lifts.flatMap((l) =>
+      l.history.map((h) => ({
+        lift: l.exercise.name,
+        tested_on: h.tested_on,
+        weight_kg: h.weight_kg,
+      })),
+    ),
+  );
+
+  // Working sets only, the same tonnage rule as a workout's volume_kg: warm-ups are not
+  // the work being counted.
+  const volumeByDay = db.all<{ performed_on: string; volume_kg: number }>(
+    `SELECT w.performed_on, SUM(s.weight_kg * s.reps) AS volume_kg
+       FROM workouts w
+       JOIN workout_sets s ON s.workout_id = w.id AND s.is_warmup = 0
+      GROUP BY w.performed_on`,
+  );
+
   return {
     lifts,
     total_kg: totalKg(best),
-    milestones: milestoneStatus(best),
+    milestones: milestoneStatus(best, dates),
+    volume: volumeGoal(volumeByDay),
   };
 }
 
@@ -108,6 +131,41 @@ export function strengthRoutes(app: FastifyInstance, db: Db) {
         weight_kg: input.weight_kg,
         note: input.note ?? null,
       },
+    );
+
+    const state = strengthState(db);
+    return {
+      ...state,
+      unlocked: state.milestones.filter((m) => m.achieved && !before.has(m.milestone.id)),
+    };
+  });
+
+  /**
+   * Correct a recorded max: its weight, its date, or both. Moving it onto a day that lift
+   * already has a max for is refused rather than merged — silently dropping one of the two
+   * would lose a number the owner typed.
+   */
+  app.patch('/api/one-rep-max/:id', async (req) => {
+    const id = Number((req.params as { id: string }).id);
+    const input = parse(oneRepMaxUpdateSchema, req.body);
+
+    const row = db.get<{ exercise_id: number }>(
+      'SELECT exercise_id FROM one_rep_max WHERE id = ?',
+      [id],
+    );
+    if (!row) throw notFound('one-rep max');
+
+    const clash = db.get(
+      'SELECT id FROM one_rep_max WHERE exercise_id = ? AND tested_on = ? AND id != ?',
+      [row.exercise_id, input.tested_on, id],
+    );
+    if (clash) throw conflict('That lift already has a max on that date');
+
+    const before = achievedIds(strengthState(db).milestones);
+    db.run(
+      `UPDATE one_rep_max SET tested_on = $tested_on, weight_kg = $weight_kg, note = $note
+        WHERE id = $id`,
+      { id, tested_on: input.tested_on, weight_kg: input.weight_kg, note: input.note ?? null },
     );
 
     const state = strengthState(db);

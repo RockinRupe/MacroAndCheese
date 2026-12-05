@@ -57,6 +57,10 @@ export const oneRepMaxInputSchema = z.object({
 });
 export type OneRepMaxInput = z.infer<typeof oneRepMaxInputSchema>;
 
+/** Correcting a recorded max. The lift is fixed: a max typed under the wrong lift is
+ *  deleted and recorded again, rather than quietly moved between histories. */
+export const oneRepMaxUpdateSchema = oneRepMaxInputSchema.omit({ exercise_id: true });
+
 /* ------------------------------------------------------------ training */
 
 export const exerciseCategorySchema = z.enum([

@@ -2,7 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.js';
 import { openDb, type Db } from '../src/db.js';
-import { lbToKg, milestoneStatus, nextMilestone, totalKg } from '../src/shared.js';
+import {
+  lbToKg,
+  milestoneStatus,
+  nextMilestone,
+  totalKg,
+  volumeGoal,
+} from '../src/shared.js';
 
 let app: FastifyInstance & { db: Db };
 
@@ -135,6 +141,77 @@ describe('recording a max', () => {
   });
 });
 
+describe('correcting a max', () => {
+  const patch = (id: number, payload: object) =>
+    app.inject({ method: 'PATCH', url: `/api/one-rep-max/${id}`, payload });
+  const lift = (body: Any, name: string) => body.lifts.find((l: Any) => l.exercise.name === name);
+
+  it('changes the weight and date of one entry', async () => {
+    const id = lift((await record('Bench Press', 215, '2026-10-01')).json(), 'Bench Press').best.id;
+    const res = await patch(id, { tested_on: '2026-10-03', weight_kg: lbToKg(225) });
+    expect(res.statusCode).toBe(200);
+    const bp = lift(res.json(), 'Bench Press');
+    expect(bp.history).toHaveLength(1);
+    expect(bp.best.tested_on).toBe('2026-10-03');
+    // Fixing a typo upwards is still how the milestone was reached, so it is announced.
+    expect(ids(res.json().unlocked)).toContain('bench-225');
+  });
+
+  it('refuses to move a max onto a day that lift already has one', async () => {
+    await record('Deadlift', 405, '2026-10-01');
+    const body = (await record('Deadlift', 415, '2026-10-08')).json();
+    const res = await patch(lift(body, 'Deadlift').history[0].id, {
+      tested_on: '2026-10-01',
+      weight_kg: lbToKg(415),
+    });
+    expect(res.statusCode).toBe(409);
+  });
+
+  it('404s correcting a max that is not there', async () => {
+    const res = await patch(999, { tested_on: '2026-10-01', weight_kg: 100 });
+    expect(res.statusCode).toBe(404);
+  });
+});
+
+describe('clubs', () => {
+  const clubs = (body: Any) =>
+    body.milestones.filter((m: Any) => m.milestone.kind === 'total').map((m: Any) => m.milestone.id);
+
+  it('shows the clubs up to 1,000 and keeps the bigger ones out of the count', async () => {
+    const body = (await app.inject({ method: 'GET', url: '/api/one-rep-max' })).json();
+    expect(clubs(body)).toEqual(['total-500', 'total-750', 'total-1000']);
+    expect(body.milestones).toHaveLength(14);
+  });
+
+  it('reveals 1,200 and 1,500 once the 1,000 lb club is in', async () => {
+    await record('Back Squat', 405, '2026-10-01');
+    await record('Deadlift', 455, '2026-10-01');
+    const body = (await record('Bench Press', 140, '2026-10-01')).json();
+    expect(clubs(body)).toEqual(['total-500', 'total-750', 'total-1000', 'total-1200', 'total-1500']);
+    // Revealing a goal is not unlocking it.
+    expect(ids(body.unlocked)).not.toContain('total-1200');
+    expect(ids(body.unlocked)).toEqual(expect.arrayContaining(['total-500', 'total-750', 'total-1000']));
+  });
+});
+
+describe('achievement dates', () => {
+  const find = (body: Any, id: string) => body.milestones.find((m: Any) => m.milestone.id === id);
+
+  it('dates a lift milestone by the first max that cleared it', async () => {
+    await record('Bench Press', 225, '2026-09-01');
+    const body = (await record('Bench Press', 245, '2026-10-01')).json();
+    expect(find(body, 'bench-225').achieved_on).toBe('2026-09-01');
+    expect(find(body, 'bench-315').achieved_on).toBeNull();
+  });
+
+  it('dates a total by the day its third lift went in', async () => {
+    await record('Back Squat', 405, '2026-09-01');
+    await record('Deadlift', 500, '2026-09-05');
+    const body = (await record('Bench Press', 135, '2026-09-20')).json();
+    expect(find(body, 'total-1000').achieved_on).toBe('2026-09-20');
+  });
+});
+
 describe('milestones', () => {
   it('unlocks a plate milestone the moment it is cleared', async () => {
     const under = (await record('Bench Press', 224, '2026-10-01')).json();
@@ -246,5 +323,49 @@ describe('milestone maths', () => {
       'Overhead Press': lbToKg(250),
     });
     expect(nextMilestone(statuses)).toBeNull();
+  });
+});
+
+describe('lifetime volume', () => {
+  const day = (performed_on: string, lb: number) => ({ performed_on, volume_kg: lbToKg(lb) });
+
+  it('starts chasing 50,000 lb', () => {
+    const g = volumeGoal([]);
+    expect(g).toMatchObject({ current_lb: 0, passed: 0, next_lb: 50_000, last_on: null });
+  });
+
+  it('moves the goal up 50,000 at a time and never runs out', () => {
+    const g = volumeGoal([day('2026-01-01', 30_000), day('2026-02-01', 30_000)]);
+    expect(g).toMatchObject({ passed: 1, last_lb: 50_000, next_lb: 100_000 });
+    expect(g.last_on).toBe('2026-02-01');
+    expect(g.remaining_lb).toBeCloseTo(40_000, 0);
+
+    const far = volumeGoal([day('2026-01-01', 1_234_567)]);
+    expect(far.next_lb).toBe(1_250_000);
+    expect(far.passed).toBe(24);
+  });
+
+  it('dates the step by the day that crossed it, whatever order days arrive in', () => {
+    const g = volumeGoal([day('2026-03-01', 20_000), day('2026-01-01', 45_000)]);
+    expect(g.last_on).toBe('2026-03-01');
+  });
+
+  it('counts working sets from logged workouts, not warm-ups', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/exercises?q=Deadlift' });
+    const dl = res.json().find((e: Any) => e.name === 'Deadlift');
+    await app.inject({
+      method: 'POST',
+      url: '/api/workouts',
+      payload: {
+        performed_on: '2026-10-01',
+        sets: [
+          { exercise_id: dl.id, position: 0, reps: 5, weight_kg: lbToKg(135), is_warmup: 1 },
+          { exercise_id: dl.id, position: 1, reps: 5, weight_kg: lbToKg(315), is_warmup: 0 },
+        ],
+      },
+    });
+    const body = (await app.inject({ method: 'GET', url: '/api/one-rep-max' })).json();
+    expect(body.volume.current_lb).toBeCloseTo(1575, 0);
+    expect(body.volume.next_lb).toBe(50_000);
   });
 });

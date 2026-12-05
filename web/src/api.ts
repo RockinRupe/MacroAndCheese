@@ -1,4 +1,4 @@
-import type { MilestoneStatus, Settings } from '@shared/index.js';
+import type { MilestoneStatus, Settings, VolumeGoal } from '@shared/index.js';
 
 /* ------------------------------------------------------------- transport */
 
@@ -178,6 +178,7 @@ export interface StrengthState {
   lifts: TrackedLift[];
   total_kg: number;
   milestones: MilestoneStatus[];
+  volume: VolumeGoal;
 }
 
 /** A save also reports what it just unlocked, worked out server-side. */
@@ -236,6 +237,10 @@ export const api = {
     weight_kg: number;
     note?: string | null;
   }) => send<StrengthSave>('PUT', '/one-rep-max', input),
+  updateOneRepMax: (
+    id: number,
+    input: { tested_on: string; weight_kg: number; note?: string | null },
+  ) => send<StrengthSave>('PATCH', `/one-rep-max/${id}`, input),
   deleteOneRepMax: (id: number) => send<StrengthState>('DELETE', `/one-rep-max/${id}`),
 
   exercises: (q?: string) =>

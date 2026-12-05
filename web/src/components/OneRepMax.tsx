@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, type TrackedLift } from '../api.js';
+import { api, type OneRepMaxEntry, type TrackedLift } from '../api.js';
 import {
   displayWeight,
   friendlyDate,
@@ -36,17 +37,34 @@ export function OneRepMax({ units }: { units: UnitSystem }) {
   const [value, setValue] = useState('');
   const [date, setDate] = useState(todayStr());
   const [celebrating, setCelebrating] = useState<MilestoneStatus[]>([]);
+  /** The recorded max being corrected, or null when the form records a new one. */
+  const [editing, setEditing] = useState<OneRepMaxEntry | null>(null);
+  const formRef = useRef<HTMLDivElement>(null);
+
+  function startEdit(entry: OneRepMaxEntry) {
+    setEditing(entry);
+    setLiftId(entry.exercise_id);
+    setValue(String(displayWeight(entry.weight_kg, units)));
+    setDate(entry.tested_on);
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function stopEdit() {
+    setEditing(null);
+    setValue('');
+    setDate(todayStr());
+  }
 
   const save = useMutation({
-    mutationFn: () =>
-      api.saveOneRepMax({
-        exercise_id: liftId as number,
-        tested_on: date,
-        weight_kg: storeWeight(Number(value), units),
-      }),
+    mutationFn: () => {
+      const weight_kg = storeWeight(Number(value), units);
+      return editing
+        ? api.updateOneRepMax(editing.id, { tested_on: date, weight_kg, note: editing.note })
+        : api.saveOneRepMax({ exercise_id: liftId as number, tested_on: date, weight_kg });
+    },
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: ['one-rep-max'] });
-      setValue('');
+      stopEdit();
       // The whole point of the feature: hitting a number that has a name should not
       // scroll past as another row in a list.
       if (r.unlocked.length > 0) setCelebrating(r.unlocked);
@@ -55,8 +73,20 @@ export function OneRepMax({ units }: { units: UnitSystem }) {
 
   const remove = useMutation({
     mutationFn: (id: number) => api.deleteOneRepMax(id),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['one-rep-max'] }),
+    onSuccess: (_r, id) => {
+      void qc.invalidateQueries({ queryKey: ['one-rep-max'] });
+      if (editing?.id === id) stopEdit();
+    },
   });
+
+  /** A max is a once-in-a-while number, so a stray tap on × asks before it goes. */
+  function confirmDelete(entry: OneRepMaxEntry, liftName: string) {
+    const when = friendlyDate(entry.tested_on);
+    const what = `${displayWeight(entry.weight_kg, units)} ${unit}`;
+    if (window.confirm(`Delete the ${liftName} max of ${what} from ${when}?`)) {
+      remove.mutate(entry.id);
+    }
+  }
 
   if (state.isLoading) return <Spinner />;
   if (state.error) return <ErrorNote error={state.error} />;
@@ -84,7 +114,14 @@ export function OneRepMax({ units }: { units: UnitSystem }) {
         </div>
 
         {lifts.map((l) => (
-          <LiftRow key={l.exercise.id} lift={l} units={units} onDelete={(id) => remove.mutate(id)} />
+          <LiftRow
+            key={l.exercise.id}
+            lift={l}
+            units={units}
+            editingId={editing?.id ?? null}
+            onEdit={startEdit}
+            onDelete={(entry) => confirmDelete(entry, l.exercise.name)}
+          />
         ))}
 
         {!totalComplete && (
@@ -95,12 +132,15 @@ export function OneRepMax({ units }: { units: UnitSystem }) {
         )}
       </div>
 
-      <div className="card">
-        <h2>Record a max</h2>
+      <div className="card" ref={formRef}>
+        <h2>{editing ? 'Edit max' : 'Record a max'}</h2>
         <div className="field">
           <label htmlFor="rm-lift">Lift</label>
           <select
             id="rm-lift"
+            // The lift is fixed while editing: a max under the wrong lift is deleted and
+            // recorded again rather than moved between histories.
+            disabled={editing !== null}
             value={lift ?? ''}
             onChange={(e) => setLiftId(Number(e.target.value))}
           >
@@ -135,22 +175,28 @@ export function OneRepMax({ units }: { units: UnitSystem }) {
           </div>
         </div>
         <ErrorNote error={save.error} />
-        <button
-          className="btn-primary"
-          style={{ width: '100%' }}
-          disabled={!valid || save.isPending}
-          onClick={() => save.mutate()}
-        >
-          {save.isPending ? 'Saving…' : 'Save max'}
-        </button>
+        <div className="btn-row">
+          {editing && (
+            <button className="btn-ghost" onClick={stopEdit}>
+              Cancel
+            </button>
+          )}
+          <button
+            className="btn-primary"
+            disabled={!valid || save.isPending}
+            onClick={() => save.mutate()}
+          >
+            {save.isPending ? 'Saving…' : editing ? 'Update max' : 'Save max'}
+          </button>
+        </div>
       </div>
 
       <div className="card">
         <div className="card-head">
           <h3>Milestones</h3>
-          <span className="chip">
-            {achieved.length} of {milestones.length}
-          </span>
+          <Link className="chip" to="/achievements">
+            {achieved.length} of {milestones.length} ›
+          </Link>
         </div>
 
         {achieved.length === 0 ? (
@@ -185,6 +231,10 @@ export function OneRepMax({ units }: { units: UnitSystem }) {
         )}
 
         <ClubProgress milestones={milestones} />
+
+        <Link className="btn-ghost see-all" to="/achievements">
+          See all achievements
+        </Link>
       </div>
 
       {celebrating.length > 0 && (
@@ -231,11 +281,15 @@ function ClubProgress({ milestones }: { milestones: MilestoneStatus[] }) {
 function LiftRow({
   lift,
   units,
+  editingId,
+  onEdit,
   onDelete,
 }: {
   lift: TrackedLift;
   units: UnitSystem;
-  onDelete: (id: number) => void;
+  editingId: number | null;
+  onEdit: (entry: OneRepMaxEntry) => void;
+  onDelete: (entry: OneRepMaxEntry) => void;
 }) {
   const [open, setOpen] = useState(false);
   const unit = weightLabel(units);
@@ -265,19 +319,17 @@ function LiftRow({
       {best ? (
         <div className="entry-sub">
           {friendlyDate(best.tested_on)}
-          {previous.length > 0 && (
-            <>
-              {' · '}
-              <button
-                className="btn-ghost"
-                style={{ minHeight: 0, padding: 0, fontSize: 'inherit' }}
-                aria-expanded={open}
-                onClick={() => setOpen((v) => !v)}
-              >
-                {open ? 'hide' : `${previous.length} earlier`}
-              </button>
-            </>
-          )}
+          {/* Always offered, even with a single max: it is also the way in to editing or
+              deleting one. */}
+          {' · '}
+          <button
+            className="btn-ghost"
+            style={{ minHeight: 0, padding: 0, fontSize: 'inherit' }}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? 'done' : previous.length > 0 ? `${previous.length} earlier · edit` : 'edit'}
+          </button>
         </div>
       ) : (
         <div className="entry-sub">No max recorded</div>
@@ -288,19 +340,24 @@ function LiftRow({
       {open &&
         history.map((h) => (
           <div className="entry" key={h.id} style={{ paddingLeft: 12 }}>
-            <div className="entry-main">
-              <div className="entry-sub">
+            <button
+              className="entry-edit"
+              aria-label={`Edit ${lift.exercise.name} max from ${h.tested_on}`}
+              onClick={() => onEdit(h)}
+            >
+              <span className="entry-sub">
                 {friendlyDate(h.tested_on)}
                 {h.id === best?.id ? ' · best' : ''}
-              </div>
-            </div>
+                {h.id === editingId ? ' · editing' : ''}
+              </span>
+            </button>
             <div className="entry-sub">
               {displayWeight(h.weight_kg, units)} {unit}
             </div>
             <button
               className="btn-danger"
               aria-label={`Delete ${lift.exercise.name} max from ${h.tested_on}`}
-              onClick={() => onDelete(h.id)}
+              onClick={() => onDelete(h)}
             >
               ×
             </button>
