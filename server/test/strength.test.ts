@@ -329,24 +329,24 @@ describe('milestone maths', () => {
 describe('lifetime volume', () => {
   const day = (performed_on: string, lb: number) => ({ performed_on, volume_kg: lbToKg(lb) });
 
-  it('starts chasing 50,000 lb', () => {
+  it('starts chasing 500,000 lb', () => {
     const g = volumeGoal([]);
-    expect(g).toMatchObject({ current_lb: 0, passed: 0, next_lb: 50_000, last_on: null });
+    expect(g).toMatchObject({ current_lb: 0, passed: 0, next_lb: 500_000, last_on: null });
   });
 
-  it('moves the goal up 50,000 at a time and never runs out', () => {
-    const g = volumeGoal([day('2026-01-01', 30_000), day('2026-02-01', 30_000)]);
-    expect(g).toMatchObject({ passed: 1, last_lb: 50_000, next_lb: 100_000 });
+  it('moves the goal up 500,000 at a time and never runs out', () => {
+    const g = volumeGoal([day('2026-01-01', 300_000), day('2026-02-01', 300_000)]);
+    expect(g).toMatchObject({ passed: 1, last_lb: 500_000, next_lb: 1_000_000 });
     expect(g.last_on).toBe('2026-02-01');
-    expect(g.remaining_lb).toBeCloseTo(40_000, 0);
+    expect(g.remaining_lb).toBeCloseTo(400_000, -1);
 
-    const far = volumeGoal([day('2026-01-01', 1_234_567)]);
-    expect(far.next_lb).toBe(1_250_000);
+    const far = volumeGoal([day('2026-01-01', 12_345_678)]);
+    expect(far.next_lb).toBe(12_500_000);
     expect(far.passed).toBe(24);
   });
 
   it('dates the step by the day that crossed it, whatever order days arrive in', () => {
-    const g = volumeGoal([day('2026-03-01', 20_000), day('2026-01-01', 45_000)]);
+    const g = volumeGoal([day('2026-03-01', 200_000), day('2026-01-01', 450_000)]);
     expect(g.last_on).toBe('2026-03-01');
   });
 
@@ -366,6 +366,6 @@ describe('lifetime volume', () => {
     });
     const body = (await app.inject({ method: 'GET', url: '/api/one-rep-max' })).json();
     expect(body.volume.current_lb).toBeCloseTo(1575, 0);
-    expect(body.volume.next_lb).toBe(50_000);
+    expect(body.volume.next_lb).toBe(500_000);
   });
 });

@@ -204,16 +204,18 @@ export function nextMilestone(statuses: MilestoneStatus[]): MilestoneStatus | nu
  * Lifetime volume: every working set's weight × reps, added up across all training.
  *
  * Unlike the plate milestones this never runs out, so it is not a list of badges but one
- * goal that moves: 50,000 lb, then 100,000, then 150,000, for as long as you keep lifting.
+ * goal that moves: 500,000 lb, then 1,000,000, then 1,500,000, for as long as you keep
+ * lifting. Half a million is a few months of steady training: often enough to see the goal
+ * move, rarely enough that passing one means something.
  * Steps are in pounds for the same reason the plate milestones are — the round numbers
  * worth chasing are the ones that read as round on screen.
  */
-export const VOLUME_STEP_LB = 50_000;
+export const VOLUME_STEP_LB = 500_000;
 
 export interface VolumeGoal {
   /** Everything lifted so far, in pounds. */
   current_lb: number;
-  /** How many steps have been passed: 2 means 100,000 lb is behind you. */
+  /** How many steps have been passed: 2 means 1,000,000 lb is behind you. */
   passed: number;
   /** The last step passed, in pounds; 0 before the first. */
   last_lb: number;

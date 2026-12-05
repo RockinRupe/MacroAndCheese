@@ -139,7 +139,7 @@ const lb = (n: number) => `${Math.round(n).toLocaleString()} lb`;
 /**
  * Lifetime volume as one goal that keeps moving rather than a row of badges: it never runs
  * out, so listing steps would mean an endless list. The bar fills from the last step
- * passed to the next one, so it restarts at each 50,000 instead of crawling towards a
+ * passed to the next one, so it restarts at each 500,000 instead of crawling towards a
  * goal a million pounds away.
  */
 function VolumeCard({ goal }: { goal: VolumeGoal }) {

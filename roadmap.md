@@ -48,7 +48,7 @@ to reach its delete button. A fourth tab, Achievements, lists all 14 milestones 
 clubs and by lift, with the date each was unlocked (replayed from max history, so a total
 is dated by the day its third lift went in) and progress bars for the rest.
 Above them, **Total weight lifted**: lifetime volume (working sets, weight × reps, warm-ups
-out) chasing one goal that moves up every 50,000 lb forever, with the date the last step was
+out) chasing one goal that moves up every 500,000 lb forever, with the date the last step was
 passed. It is not counted in the 14.
 Clubs are now 500, 750 and 1,000 lb; the 1,200 and 1,500 lb clubs stay hidden (and out of the
 count) until the 1,000 is earned, via a milestone's `after` field in `shared/src/strength.ts`.
