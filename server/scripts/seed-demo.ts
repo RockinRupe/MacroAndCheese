@@ -52,6 +52,9 @@ for (let i = 0; i <= WEEKS * 7; i++) {
   const trend = 88 - (i / (WEEKS * 7)) * 3.4;
   await call('PUT', '/api/weight', {
     logged_on: date,
+    // Mornings between 6 and 8, mostly at home with the odd gym weigh-in.
+    logged_time: `0${6 + (i % 3)}:${String((i * 17) % 60).padStart(2, '0')}`,
+    scale: i % 6 === 0 ? 'Gym' : 'Home',
     weight_kg: Math.round((trend + noise() * 1.2) * 10) / 10,
   });
 }

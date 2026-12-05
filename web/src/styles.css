@@ -256,6 +256,29 @@ a {
   color: var(--muted);
 }
 
+.entry-edit {
+  /* A history row that loads itself into the form above: a bare button so the whole left
+     side is one tap target, styled as the plain entry text it replaces. */
+  flex: 1;
+  min-width: 0;
+  /* The global button rule is inline-flex and centred, which would set the two lines side
+     by side in the middle of the row. */
+  display: block;
+  border-radius: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* Spans, since a button may only hold phrasing content; stacked like the divs they replace. */
+.entry-edit > span {
+  display: block;
+}
+
 .entry-value {
   font-weight: 500;
   white-space: nowrap;
@@ -413,8 +436,10 @@ input::placeholder {
 
 /* iOS Safari draws a date input as a native control: it ignores width: 100% in favour of its
    own minimum width (pushing it past the edge of a grid cell and out of the card), adds its own
-   height, and centres the value. Strip the native look so it sizes like every other input. */
-input[type='date'] {
+   height, and centres the value. Strip the native look so it sizes like every other input.
+   A time input is drawn the same way and gets the same treatment. */
+input[type='date'],
+input[type='time'] {
   -webkit-appearance: none;
   appearance: none;
   min-width: 0;
@@ -423,7 +448,8 @@ input[type='date'] {
   height: 46px;
 }
 
-input[type='date']::-webkit-date-and-time-value {
+input[type='date']::-webkit-date-and-time-value,
+input[type='time']::-webkit-date-and-time-value {
   text-align: left;
   margin: 0;
 }

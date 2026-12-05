@@ -97,6 +97,41 @@ describe('weight', () => {
     expect(res.statusCode).toBe(400);
   });
 
+  it('records the time and scale, and corrects them with the day', async () => {
+    const put = (payload: object) =>
+      app.inject({
+        method: 'PUT',
+        url: '/api/weight',
+        payload: { logged_on: '2026-03-01', weight_kg: 82, ...payload },
+      });
+    let series = (await put({ logged_time: '07:15', scale: ' Home ' })).json();
+    expect(series.latest).toMatchObject({ logged_time: '07:15', scale: 'Home' });
+
+    series = (await put({ logged_time: '18:40', scale: '' })).json();
+    expect(series.points).toHaveLength(1);
+    expect(series.latest).toMatchObject({ logged_time: '18:40', scale: null });
+  });
+
+  it('rejects a malformed time', async () => {
+    const res = await app.inject({
+      method: 'PUT',
+      url: '/api/weight',
+      payload: { logged_on: '2026-03-01', weight_kg: 82, logged_time: '25:00' },
+    });
+    expect(res.statusCode).toBe(400);
+  });
+
+  it('lists used scales, most recently used first', async () => {
+    const put = (logged_on: string, scale: string | null) =>
+      app.inject({ method: 'PUT', url: '/api/weight', payload: { logged_on, weight_kg: 82, scale } });
+    await put('2026-03-01', 'Gym');
+    await put('2026-03-02', 'Home');
+    await put('2026-03-03', 'Gym');
+    await put('2026-03-04', null);
+    const res = await app.inject({ url: '/api/weight/scales' });
+    expect(res.json()).toEqual(['Gym', 'Home']);
+  });
+
   it('returns an empty series before anything is logged', async () => {
     const res = await app.inject({ url: '/api/weight' });
     expect(res.json()).toMatchObject({ points: [], latest: null, change_kg: null });

@@ -42,6 +42,9 @@ const send = <T>(method: string, path: string, body?: unknown) =>
 export interface WeighIn {
   id: number;
   logged_on: string;
+  /** 'HH:MM' local; null for weigh-ins logged before times were recorded. */
+  logged_time: string | null;
+  scale: string | null;
   weight_kg: number;
   bodyfat_pct: number | null;
   note: string | null;
@@ -215,8 +218,11 @@ export const api = {
   health: () => request<{ ok: boolean; db: number; time: string }>('/health'),
 
   weight: (days?: number) => request<WeightSeries>(`/weight${days ? `?days=${days}` : ''}`),
+  weightScales: () => request<string[]>('/weight/scales'),
   saveWeight: (input: {
     logged_on: string;
+    logged_time?: string | null;
+    scale?: string | null;
     weight_kg: number;
     bodyfat_pct?: number | null;
     note?: string | null;

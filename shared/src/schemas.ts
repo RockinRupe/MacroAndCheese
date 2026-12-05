@@ -14,8 +14,21 @@ const nonNegative = z.number().nonnegative();
 
 /* -------------------------------------------------------------- weight */
 
+/** 'HH:MM', 24-hour, local time — what an `<input type="time">` produces. */
+export const timeStr = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'expected HH:MM');
+
 export const weightInputSchema = z.object({
   logged_on: dateStr,
+  logged_time: timeStr.nullish(),
+  // Blank means "not recorded", so it is stored as null rather than as an empty name.
+  scale: z
+    .string()
+    .trim()
+    .max(60)
+    .nullish()
+    .transform((s) => (s ? s : null)),
   weight_kg: z.number().positive().max(500),
   bodyfat_pct: z.number().positive().max(80).nullish(),
   note: z.string().trim().max(500).nullish(),

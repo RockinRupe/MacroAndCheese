@@ -23,7 +23,12 @@ One day's work, in four parts:
 - **Repo made public** as a portfolio piece: a visitor-facing README with screenshots, an MIT
   licence, and demo data (`npm run demo:seed`, then `npm run demo` on :5176) so screenshots
   never show real history. The demo keeps its own database, backup folder and port. Commits
-  now use the GitHub no-reply address.
+  now use the GitHub no-reply address. Decided against starting a fresh repo to hide the
+  history: the history is part of what the portfolio shows. Claude stays as co-author on
+  commits, and the README deliberately has no separate note about AI assistance. Only `main`
+  remains; access was checked (sole admin, no collaborators, deploy keys or webhooks; fork
+  PRs need approval to run CI). Stop `npm run demo` before re-running `demo:seed`, or the
+  open database file cannot be replaced.
 
 Known gaps:
 
@@ -34,6 +39,22 @@ Known gaps:
 - **README screenshots go stale** whenever the UI changes. They were captured with a
   throwaway headless-Chrome script at 390×844, 2× scale, against the demo; a committed
   `npm run screenshots` would make refreshing them one command.
+
+## Weigh-in time and scale — done 2026-12-05
+
+Each weigh-in now records the time it was taken (defaults to now, editable) and which scale
+it was on (migration 006, both nullable so older rows stay "not recorded"). The scale picker
+lists names already used, most recent first, then Home / Gym / Doctor, plus "New scale…".
+Tapping a History row loads it back into the form, which is how a past day's time or scale
+gets corrected. Still one weigh-in per day.
+
+Known gaps:
+
+- **The trend ignores which scale was used.** Two scales a kilo apart make a step in the line
+  on the day you switch. A per-scale offset, or a trend drawn from one chosen scale only,
+  would fix it once there is enough mixed-scale history to see how big the offsets are.
+- **Changing the date in the form does not load that day's existing entry**, so saving
+  overwrites it with what is in the form. Tap the History row instead to edit a day.
 
 ## Fix autostart so the server survives a logon — awaiting a real logon to confirm
 

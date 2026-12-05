@@ -13,6 +13,8 @@ import {
 interface WeightRow {
   id: number;
   logged_on: string;
+  logged_time: string | null;
+  scale: string | null;
   weight_kg: number;
   bodyfat_pct: number | null;
   note: string | null;
@@ -60,18 +62,37 @@ export function bodyRoutes(app: FastifyInstance, db: Db) {
     return weightSeries(db, start, to);
   });
 
+  /**
+   * Scale names already used, most recently used first, so the picker leads with the one
+   * you are probably standing on.
+   */
+  app.get('/api/weight/scales', async () =>
+    db
+      .all<{ scale: string }>(
+        `SELECT scale FROM weight_log
+          WHERE scale IS NOT NULL
+          GROUP BY scale
+          ORDER BY MAX(logged_on) DESC, scale ASC`,
+      )
+      .map((r) => r.scale),
+  );
+
   /** One weigh-in per day: saving twice corrects the day rather than adding a second row. */
   app.put('/api/weight', async (req) => {
     const input = parse(weightInputSchema, req.body);
     db.run(
-      `INSERT INTO weight_log (logged_on, weight_kg, bodyfat_pct, note)
-       VALUES ($logged_on, $weight_kg, $bodyfat_pct, $note)
+      `INSERT INTO weight_log (logged_on, logged_time, scale, weight_kg, bodyfat_pct, note)
+       VALUES ($logged_on, $logged_time, $scale, $weight_kg, $bodyfat_pct, $note)
        ON CONFLICT (logged_on) DO UPDATE SET
+         logged_time = excluded.logged_time,
+         scale = excluded.scale,
          weight_kg = excluded.weight_kg,
          bodyfat_pct = excluded.bodyfat_pct,
          note = excluded.note`,
       {
         logged_on: input.logged_on,
+        logged_time: input.logged_time ?? null,
+        scale: input.scale ?? null,
         weight_kg: input.weight_kg,
         bodyfat_pct: input.bodyfat_pct ?? null,
         note: input.note ?? null,
