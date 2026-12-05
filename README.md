@@ -7,11 +7,12 @@ It runs on your own PC, installs on your phone as an app, and keeps every number
 SQLite file you own. No account, no cloud, no subscription.
 
 <p>
-  <img src="docs/screenshots/train.png" width="19%" alt="Train: the next planned session from the active split, with targets and last weights">
-  <img src="docs/screenshots/workout.png" width="19%" alt="A workout in progress: sets logged on the exercise card as they are tapped">
-  <img src="docs/screenshots/body.png" width="19%" alt="Body: weigh-ins with a 7-day trend line">
-  <img src="docs/screenshots/strength.png" width="19%" alt="One-rep maxes with their total and milestones">
-  <img src="docs/screenshots/trends.png" width="19%" alt="Trends: weekly training volume, sessions and weight change">
+  <img src="docs/screenshots/train.png" width="16%" alt="Train: the next planned session from the active split, with targets and last weights">
+  <img src="docs/screenshots/workout.png" width="16%" alt="A workout in progress: sets logged on the exercise card as they are tapped">
+  <img src="docs/screenshots/body.png" width="16%" alt="Body: a weigh-in with its time and scale, above a 7-day trend line">
+  <img src="docs/screenshots/strength.png" width="16%" alt="One-rep maxes with their total, each editable, and milestones">
+  <img src="docs/screenshots/achievements.png" width="16%" alt="Achievements: milestones unlocked, total weight lifted towards the next goal, and the clubs">
+  <img src="docs/screenshots/trends.png" width="16%" alt="Trends: weekly training volume, sessions and weight change">
 </p>
 
 <sub>Screenshots use the generated demo data (`npm run demo:seed`), not anyone's real history.</sub>

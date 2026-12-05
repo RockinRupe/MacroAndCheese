@@ -175,7 +175,9 @@ export function OneRepMax({ units }: { units: UnitSystem }) {
           </div>
         </div>
         <ErrorNote error={save.error} />
-        <div className="btn-row">
+        {/* btn-row's side margin is for rows outside a card; inside one it would inset the
+            button from the fields above it. */}
+        <div className="btn-row" style={{ margin: 0 }}>
           {editing && (
             <button className="btn-ghost" onClick={stopEdit}>
               Cancel
