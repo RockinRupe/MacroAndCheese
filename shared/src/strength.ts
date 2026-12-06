@@ -28,12 +28,6 @@ export interface Milestone {
   /** Canonical library name of the lift, or null for a total. */
   lift: string | null;
   threshold_lb: number;
-  /**
-   * Another milestone's id that has to be achieved before this one is shown at all. Kept
-   * for goals most lifters never get near: listing a 1,500 lb club to someone working
-   * towards 1,000 makes the page read as how far off they are, not how far they have come.
-   */
-  after?: string;
 }
 
 /**
@@ -49,28 +43,25 @@ const lift = (
   label: string,
 ): Milestone => ({ id, kind: 'lift', lift: name, threshold_lb, label, detail: `${threshold_lb} lb` });
 
-const total = (threshold_lb: number, label: string, after?: string): Milestone => ({
+const total = (threshold_lb: number): Milestone => ({
   id: `total-${threshold_lb}`,
   kind: 'total',
   lift: null,
   threshold_lb,
-  label,
+  label: `${threshold_lb.toLocaleString('en-US')} lb club`,
   detail: 'Squat + bench + deadlift',
-  ...(after ? { after } : {}),
 });
+
+/** The fixed clubs. Past the last one they carry on every `CLUB_STEP_LB`, without end. */
+const CLUBS_LB = [600, 800, 1000];
+export const CLUB_STEP_LB = 100;
 
 /**
  * Ordered hardest-last within each group. Plate counts assume a 45 lb bar and 45 lb
  * plates, so "two plates" is 225: the way every gym says it.
  */
 export const MILESTONES: Milestone[] = [
-  total(500, '500 lb club'),
-  total(750, '750 lb club'),
-  total(1000, '1,000 lb club'),
-  // Revealed once the 1,000 is in: few lifters go much past it, so these stay out of the
-  // count and the list until they are a realistic next step.
-  total(1200, '1,200 lb club', 'total-1000'),
-  total(1500, '1,500 lb club', 'total-1000'),
+  ...CLUBS_LB.map(total),
 
   lift('squat-225', 'Back Squat', 225, 'Two plate squat'),
   lift('squat-315', 'Back Squat', 315, 'Three plate squat'),
@@ -124,9 +115,25 @@ export interface MilestoneStatus {
 }
 
 /**
+ * The clubs past 1,000: each one already passed, plus the next. They never run out, so
+ * only the next is shown as a goal — listing 1,100 to 2,000 to someone working towards
+ * 1,000 makes the page read as how far off they are, not how far they have come. None
+ * until the 1,000 lb club is in, and none while a lift is missing, for the same reason a
+ * total needs all three lifts.
+ */
+function clubsPast(best: BestByLift): Milestone[] {
+  const top = CLUBS_LB[CLUBS_LB.length - 1] as number;
+  const lb = kgToLb(totalKg(best));
+  if (missingFromTotal(best).length > 0 || lb < top) return [];
+  const clubs: Milestone[] = [];
+  for (let t = top + CLUB_STEP_LB; t <= lb + CLUB_STEP_LB; t += CLUB_STEP_LB) clubs.push(total(t));
+  return clubs;
+}
+
+/**
  * Every milestone with where the lifter stands against it — every one that is shown, that
- * is: a milestone with an `after` is left out until that one is achieved, so counts, the
- * next goal and the full list all agree on what exists yet.
+ * is: the clubs past 1,000 appear one at a time (see `clubsPast`), so counts, the next goal
+ * and the full list all agree on what exists yet.
  *
  * `best` is best-ever per lift, not most recent, so a milestone is a thing that happened
  * and cannot be taken back by a bad day months later.
@@ -136,7 +143,13 @@ export function milestoneStatus(
   dates: Record<string, string> = {},
 ): MilestoneStatus[] {
   const missing = missingFromTotal(best);
-  const all = MILESTONES.map((m) => {
+  // Clubs first, the higher ones straight after 1,000, then the lifts.
+  const shown = [
+    ...MILESTONES.filter((m) => m.kind === 'total'),
+    ...clubsPast(best),
+    ...MILESTONES.filter((m) => m.kind === 'lift'),
+  ];
+  return shown.map((m) => {
     const isTotal = m.kind === 'total';
     const kg = isTotal ? totalKg(best) : (best[m.lift as string] ?? 0);
     const current_lb = kgToLb(kg);
@@ -151,8 +164,6 @@ export function milestoneStatus(
       missing_lifts,
     };
   });
-  const achieved = new Set(all.filter((s) => s.achieved).map((s) => s.milestone.id));
-  return all.filter((s) => !s.milestone.after || achieved.has(s.milestone.after));
 }
 
 /** One recorded max, as `milestoneDates` needs it: which lift, when, how heavy. */
@@ -189,7 +200,8 @@ export function milestoneDates(entries: MaxEntry[]): Record<string, string> {
  * The next thing to chase: the closest unachieved milestone by pounds remaining. A total
  * still waiting on a lift nobody has recorded is skipped — its pounds-to-go is not the
  * real obstacle, so it would otherwise sit at the top of the list claiming 0 lb to go.
- * Null once every one of them is done.
+ * Null only while no total exists yet and every lift milestone is done: once there is a
+ * total, the clubs past 1,000 mean there is always another.
  */
 export function nextMilestone(statuses: MilestoneStatus[]): MilestoneStatus | null {
   return statuses

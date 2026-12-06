@@ -50,8 +50,9 @@ is dated by the day its third lift went in) and progress bars for the rest.
 Above them, **Total weight lifted**: lifetime volume (working sets, weight × reps, warm-ups
 out) chasing one goal that moves up every 500,000 lb forever, with the date the last step was
 passed. It is not counted in the 14.
-Clubs are now 500, 750 and 1,000 lb; the 1,200 and 1,500 lb clubs stay hidden (and out of the
-count) until the 1,000 is earned, via a milestone's `after` field in `shared/src/strength.ts`.
+Clubs are now 600, 800 and 1,000 lb, then every 100 lb with no end (`clubsPast` in
+`shared/src/strength.ts`): past 1,000 the list holds the clubs already passed plus the next
+one, so the 14 grows by one per club passed and there is always a next milestone.
 
 Known gap: the Milestones card on Body shows "Next: 1,000 lb club" and then the 1,000 lb
 club again underneath when the club is also the closest milestone.

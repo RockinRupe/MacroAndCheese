@@ -179,18 +179,34 @@ describe('clubs', () => {
 
   it('shows the clubs up to 1,000 and keeps the bigger ones out of the count', async () => {
     const body = (await app.inject({ method: 'GET', url: '/api/one-rep-max' })).json();
-    expect(clubs(body)).toEqual(['total-500', 'total-750', 'total-1000']);
+    expect(clubs(body)).toEqual(['total-600', 'total-800', 'total-1000']);
     expect(body.milestones).toHaveLength(14);
   });
 
-  it('reveals 1,200 and 1,500 once the 1,000 lb club is in', async () => {
+  it('reveals the 1,100 lb club once the 1,000 is in', async () => {
     await record('Back Squat', 405, '2026-10-01');
     await record('Deadlift', 455, '2026-10-01');
     const body = (await record('Bench Press', 140, '2026-10-01')).json();
-    expect(clubs(body)).toEqual(['total-500', 'total-750', 'total-1000', 'total-1200', 'total-1500']);
+    expect(clubs(body)).toEqual(['total-600', 'total-800', 'total-1000', 'total-1100']);
     // Revealing a goal is not unlocking it.
-    expect(ids(body.unlocked)).not.toContain('total-1200');
-    expect(ids(body.unlocked)).toEqual(expect.arrayContaining(['total-500', 'total-750', 'total-1000']));
+    expect(ids(body.unlocked)).not.toContain('total-1100');
+    expect(ids(body.unlocked)).toEqual(expect.arrayContaining(['total-600', 'total-800', 'total-1000']));
+  });
+
+  it('keeps going every 100 lb, showing the ones passed and the next', async () => {
+    await record('Back Squat', 500, '2026-10-01');
+    await record('Deadlift', 600, '2026-10-01');
+    const body = (await record('Bench Press', 250, '2026-10-02')).json(); // 1,350
+    expect(clubs(body)).toEqual([
+      'total-600', 'total-800', 'total-1000', 'total-1100', 'total-1200', 'total-1300', 'total-1400',
+    ]);
+    expect(ids(body.unlocked)).toEqual(expect.arrayContaining(['total-1100', 'total-1200', 'total-1300']));
+    expect(ids(body.unlocked)).not.toContain('total-1400');
+    const next = body.milestones.find((m: Any) => m.milestone.id === 'total-1400');
+    expect(next.milestone.label).toBe('1,400 lb club');
+    expect(next.remaining_lb).toBe(50);
+    const passed = body.milestones.find((m: Any) => m.milestone.id === 'total-1300');
+    expect(passed.achieved_on).toBe('2026-10-02');
   });
 });
 
@@ -315,14 +331,14 @@ describe('milestone maths', () => {
     expect(nextMilestone(statuses)?.milestone.id).toBe('bench-225');
   });
 
-  it('has no next milestone once everything is done', () => {
+  it('always has a next club once every fixed milestone is done', () => {
     const statuses = milestoneStatus({
       'Back Squat': lbToKg(600),
       'Bench Press': lbToKg(400),
       Deadlift: lbToKg(700),
       'Overhead Press': lbToKg(250),
     });
-    expect(nextMilestone(statuses)).toBeNull();
+    expect(nextMilestone(statuses)?.milestone.id).toBe('total-1800');
   });
 });
 

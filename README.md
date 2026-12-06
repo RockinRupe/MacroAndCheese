@@ -31,10 +31,10 @@ SQLite file you own. No account, no cloud, no subscription.
   scales, can differ by more than a week's real change. Tap a past day to correct it.
 - **One-rep maxes and milestones.** Record tested maxes for squat, bench, deadlift and overhead
   press, and edit or delete them later. They unlock plate milestones ("three plate squat")
-  and total clubs (500, 750 and 1,000 lb), with a celebration the moment one is reached.
+  and total clubs (600, 800 and 1,000 lb, then every 100 lb after that), with a celebration the moment one is reached.
 - **Achievements.** Its own tab: every milestone grouped by club and lift, the date each was
-  unlocked, and a progress bar for the rest. The 1,200 and 1,500 lb clubs appear only once
-  the 1,000 is earned. **Total weight lifted** adds up every working set ever logged and
+  unlocked, and a progress bar for the rest. Past 1,000 lb only the next club is shown
+  (1,100, then 1,200, and so on). **Total weight lifted** adds up every working set ever logged and
   chases one goal that moves up every 500,000 lb, with no end.
 - **Weekly trends.** Training volume, sessions, cardio and weight change, week by week.
 - **Your data, always.** A JSON export of every table, and automatic daily backups made with

@@ -19,7 +19,7 @@ function listOf(names: string[]): string {
 const GROUPS: { title: string; note?: string; match: (m: MilestoneStatus) => boolean }[] = [
   {
     title: 'Clubs',
-    note: 'Your best squat, bench and deadlift added together.',
+    note: 'Your best squat, bench and deadlift added together. Past 1,000 lb, a new club every 100.',
     match: (m) => m.milestone.kind === 'total',
   },
   ...[...POWERLIFTING_THREE, 'Overhead Press'].map((lift) => ({
