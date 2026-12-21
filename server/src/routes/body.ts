@@ -4,8 +4,11 @@ import { notFound, parse } from '../errors.js';
 import {
   ema,
   mean,
+  measurementDayInputSchema,
   measurementInputSchema,
+  summarizeMeasurements,
   weightInputSchema,
+  type MeasurementRow,
   addDays,
   todayStr,
 } from '../shared.js';
@@ -51,6 +54,12 @@ export function weightSeries(db: Db, from?: string, to?: string) {
       latest && first ? Math.round((latest.trend_kg - first.trend_kg) * 100) / 100 : null,
     average_kg: mean(rows.map((r) => r.weight_kg)),
   };
+}
+
+export function measurementSummary(db: Db) {
+  return summarizeMeasurements(
+    db.all<MeasurementRow>('SELECT logged_on, site, value_cm FROM measurements'),
+  );
 }
 
 export function bodyRoutes(app: FastifyInstance, db: Db) {
@@ -124,5 +133,32 @@ export function bodyRoutes(app: FastifyInstance, db: Db) {
       logged_on: input.logged_on,
       site: input.site,
     });
+  });
+
+  app.get('/api/measurements/summary', async () => measurementSummary(db));
+
+  /**
+   * Replaces one day's measurements wholesale. A site missing from `values` is deleted for
+   * that day, so editing a day in the form and clearing a box removes that reading.
+   */
+  app.put('/api/measurements/day', async (req) => {
+    const input = parse(measurementDayInputSchema, req.body);
+    db.tx(() => {
+      db.run('DELETE FROM measurements WHERE logged_on = ?', [input.logged_on]);
+      for (const [site, value_cm] of Object.entries(input.values)) {
+        db.run(
+          'INSERT INTO measurements (logged_on, site, value_cm) VALUES ($logged_on, $site, $value_cm)',
+          { logged_on: input.logged_on, site, value_cm: value_cm as number },
+        );
+      }
+    });
+    return measurementSummary(db);
+  });
+
+  app.delete('/api/measurements/day/:date', async (req) => {
+    const { date } = req.params as { date: string };
+    const { changes } = db.run('DELETE FROM measurements WHERE logged_on = ?', [date]);
+    if (!changes) throw notFound('measurements for that day');
+    return measurementSummary(db);
   });
 }
