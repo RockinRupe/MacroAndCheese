@@ -29,6 +29,10 @@ SQLite file you own. No account, no cloud, no subscription.
   number on the scale is mostly water. Each weigh-in records the time and which scale it was
   on (home, gym, doctor, or one you name), since a morning and an evening reading, or two
   scales, can differ by more than a week's real change. Tap a past day to correct it.
+- **Tape measurements.** Neck, shoulders, chest, waist, hips, and both arms, thighs and
+  calves, logged a day at a time with only the ones you measured filled in. Each shows its
+  latest reading, the change since you last measured it and the change overall. Last
+  time's numbers sit in the empty boxes as a guide, and tapping a past day edits it.
 - **One-rep maxes and milestones.** Record tested maxes for squat, bench, deadlift and overhead
   press, and edit or delete them later. They unlock plate milestones ("three plate squat")
   and total clubs (600, 800 and 1,000 lb, then every 100 lb after that), with a celebration the moment one is reached.

@@ -1,4 +1,10 @@
-import type { MilestoneStatus, Settings, VolumeGoal } from '@shared/index.js';
+import type {
+  MeasurementDayInput,
+  MeasurementSummary,
+  MilestoneStatus,
+  Settings,
+  VolumeGoal,
+} from '@shared/index.js';
 
 /* ------------------------------------------------------------- transport */
 
@@ -229,6 +235,12 @@ export const api = {
     note?: string | null;
   }) => send<WeightSeries>('PUT', '/weight', input),
   deleteWeight: (date: string) => send<WeightSeries>('DELETE', `/weight/${date}`),
+
+  measurements: () => request<MeasurementSummary>('/measurements/summary'),
+  saveMeasurementDay: (input: MeasurementDayInput) =>
+    send<MeasurementSummary>('PUT', '/measurements/day', input),
+  deleteMeasurementDay: (date: string) =>
+    send<MeasurementSummary>('DELETE', `/measurements/day/${date}`),
 
   oneRepMax: () => request<StrengthState>('/one-rep-max'),
   saveOneRepMax: (input: {

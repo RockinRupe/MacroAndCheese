@@ -73,6 +73,25 @@ Known gaps:
 - **Changing the date in the form does not load that day's existing entry**, so saving
   overwrites it with what is in the form. Tap the History row instead to edit a day.
 
+## Body measurements — done 2026-12-07
+
+A Measurements card on Body, under the weigh-in history: neck, shoulders, chest, waist,
+hips, and left/right arm, thigh and calf. The `measurements` table and site list had been
+in `001_init.sql` from the start with no screen, so this needed no migration. A day is
+saved as a whole (`PUT /api/measurements/day`): a site left blank is removed from that day,
+so clearing a box actually clears it. Picking a date that already has measurements loads
+them into the form, which avoids the overwrite gap the weigh-in form still has. Each site
+compares against its own previous reading ("since last") and its first ("overall"), via
+`summarizeMeasurements` in `shared/src/measurements.ts`. Re-saving a day in inches sends
+untouched boxes back as the stored cm, so they do not drift through rounding. The demo seed
+measures every other week.
+
+Known gaps:
+
+- **No chart.** Each site shows numbers only; a small per-site trend line would show a
+  slow waist change better than "since last".
+- **README screenshots predate it.** The Body screenshot does not show the new card.
+
 ## Fix autostart so the server survives a logon — awaiting a real logon to confirm
 
 The scheduled task started the server at logon and the server died within a minute, three
