@@ -12,7 +12,7 @@ import {
 } from '@shared/index.js';
 import { ErrorNote, Spinner } from './Feedback.js';
 import { ExerciseDemo } from './ExerciseDemo.js';
-import { EXERCISE_DEMOS } from '../exerciseDemos.js';
+import { demoFor } from '../exerciseDemos.js';
 import { targetLabel } from '../format.js';
 
 /** A planned split day to start from. Weights in `exercises` are kg, as everywhere in state. */
@@ -379,7 +379,7 @@ function ExerciseBlock({
   onRemoveExercise: () => void;
 }) {
   const unit = weightLabel(units);
-  const demo = EXERCISE_DEMOS[exercise.name];
+  const demo = demoFor(exercise.name);
   const [showDemo, setShowDemo] = useState(false);
   const history = useQuery({
     queryKey: ['exercise', exercise.id, 'history'],

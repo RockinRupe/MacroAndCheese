@@ -92,20 +92,24 @@ Known gaps:
   slow waist change better than "since last".
 - **README screenshots predate it.** The Body screenshot does not show the new card.
 
-## 3D exercise demos — trial, 2026-12-28
+## 3D exercise demos — done 2026-12-28
 
-A "How to" button on the exercise card opens the lift in 3D, for five lifts: Back Squat, Bench
-Press, Barbell Row, Lat Pulldown and Romanian Deadlift. The player and its files are copied
-from talktofit-3d-exercises (MIT) at a fixed version; how to add a lift is in
-[the vendored README](web/src/vendor/talktofit/README.md). The five add 4.7 MB to the repo.
+A "How to" button on the exercise card opens the lift in 3D. It began as a five-lift trial and
+now covers 147 of the 149 built-in exercises. The player and its files are copied from
+talktofit-3d-exercises (MIT) at a fixed version; how to add a lift is in
+[the vendored README](web/src/vendor/talktofit/README.md). The files are 43 MB in the repo, but
+a phone downloads only the demos it opens. Migration 007 added that library's 92 dumbbell lifts
+the app did not have.
 
-To decide after using it in the gym: keep it or drop it. If it stays:
+Known gaps:
 
-- 55 of the 57 built-in exercises have a matching demo, about 27 MB in all. Push Press and
-  Glute Ham Raise have none.
-- Only the male body is included. The female one would roughly double the size.
-- The same catalog lists the muscles each lift works, which could fill in most of
-  [the muscle groups](#organise-exercises-by-muscle-group).
+- **Push Press and Glute Ham Raise have no demo.** The library has none for them.
+- **Some demos are the nearest match, not the exact lift.** Standing Calf Raise shows the
+  machine version, for one.
+- **Only the male body is included.** The female one would roughly double the size.
+- **The demos cannot be opened from the exercise picker**, only once a lift is on the workout.
+- **About 20 more lifts in the library use dumbbells without saying so in the name** (Arnold
+  Press, Zottman Curl, Tate Press) and were not added.
 - Demos need the server, like everything else; they are left out of the offline cache.
 
 ## Fix autostart so the server survives a logon — awaiting a real logon to confirm
@@ -256,7 +260,9 @@ Known gaps:
 
 ## Organise exercises by muscle group
 
-Folders by muscle group in the exercise picker, which now holds 53 entries in one flat list.
+Folders by muscle group in the exercise picker, which now holds 149 entries in one flat list.
+`web/src/exerciseDemos.ts` already lists the muscles for 147 of them, hardest working first, so
+most of the backfill can come from there.
 Sketched in [design-muscle-groups.md](docs/design-muscle-groups.md) — an idea, not a plan. The
 open decision is one primary muscle per exercise (real folders) versus muscle tags (truthful
 but not folders); the note recommends the former and says why.

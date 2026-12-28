@@ -883,14 +883,23 @@ a.chip {
   margin: 0 0 6px;
 }
 
+/* One line that scrolls sideways, to the screen's edges so a cut-off button shows there is
+   more. Wrapped, a lift with nine muscles left a small phone no room for the lift itself. */
 .demo-options {
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 12px;
+  margin: 0 -16px 12px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.demo-options::-webkit-scrollbar {
+  display: none;
 }
 
 .demo-options button {
+  flex: none;
   font-size: var(--fs-small);
   padding: 0 14px;
 }

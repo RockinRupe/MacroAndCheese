@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { openDb } from '../src/db.js';
-import { EXERCISE_DEMOS } from '../../web/src/exerciseDemos.js';
+import { demoFor, EXERCISE_DEMOS } from '../../web/src/exerciseDemos.js';
 
 const files = resolve(
   dirname(fileURLToPath(import.meta.url)),
@@ -35,6 +35,15 @@ describe('3D exercise demos', () => {
     );
     db.close();
     expect(Object.keys(EXERCISE_DEMOS).filter((n) => !names.has(n))).toEqual([]);
+  });
+
+  it('has one for every built-in dumbbell lift', () => {
+    const db = openDb(':memory:');
+    const lifts = db.all<{ name: string }>(
+      "SELECT name FROM exercises WHERE category = 'dumbbell'",
+    );
+    db.close();
+    expect(lifts.filter((e) => !demoFor(e.name))).toEqual([]);
   });
 
   it.each(Object.entries(EXERCISE_DEMOS))('%s has every file it needs', (_name, demo) => {
