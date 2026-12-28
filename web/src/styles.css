@@ -546,6 +546,45 @@ label {
   font-weight: 400;
 }
 
+/* The exercise picker's muscle-group folders: a heading row that opens onto its lifts. */
+.folder {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* Long names differ only at the end ("… Single Arm Curl", "… Single Arm Hammer Curl"). */
+.picker .entry-name {
+  white-space: normal;
+}
+
+.folder-heading {
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--muted);
+  margin: 18px 0 6px;
+}
+
+.folder-chevron {
+  width: 14px;
+  font-size: 1.4rem;
+  line-height: 1;
+  color: var(--muted);
+  transition: transform 120ms ease;
+}
+
+.folder[aria-expanded='true'] .folder-chevron {
+  transform: rotate(90deg);
+}
+
+.folder-lifts {
+  padding-left: 16px;
+}
+
+.folder-select {
+  flex: none;
+  width: 140px;
+}
+
 .chip {
   font-size: var(--fs-small);
   color: var(--text);

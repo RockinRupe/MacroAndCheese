@@ -2,6 +2,7 @@ import type {
   MeasurementDayInput,
   MeasurementSummary,
   MilestoneStatus,
+  MuscleGroup,
   Settings,
   VolumeGoal,
 } from '@shared/index.js';
@@ -88,6 +89,8 @@ export interface Exercise {
   id: number;
   name: string;
   category: string;
+  /** The picker folder it is filed in; null until a hand-typed lift is given one. */
+  muscle_group: MuscleGroup | null;
   is_archived: 0 | 1;
   set_count?: number;
   last_performed_on?: string | null;
@@ -279,6 +282,8 @@ export const api = {
     request<Exercise[]>(`/exercises${q?.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`),
   createExercise: (name: string, category: string) =>
     send<Exercise>('POST', '/exercises', { name, category }),
+  moveExercise: (id: number, muscle_group: MuscleGroup | null) =>
+    send<Exercise>('PATCH', `/exercises/${id}`, { muscle_group }),
   exerciseHistory: (id: number) => request<ExerciseHistory>(`/exercises/${id}/history`),
 
   trainingDay: (date: string) =>

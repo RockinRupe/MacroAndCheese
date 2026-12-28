@@ -10,8 +10,9 @@ import {
   weightLabel,
   type UnitSystem,
 } from '@shared/index.js';
-import { ErrorNote, Spinner } from './Feedback.js';
+import { ErrorNote } from './Feedback.js';
 import { ExerciseDemo } from './ExerciseDemo.js';
+import { ExercisePicker } from './ExercisePicker.js';
 import { demoFor } from '../exerciseDemos.js';
 import { targetLabel } from '../format.js';
 
@@ -507,77 +508,6 @@ function ExerciseBlock({
           </button>
         </>
       )}
-    </div>
-  );
-}
-
-function ExercisePicker({
-  onPick,
-  onClose,
-}: {
-  onPick: (ex: Exercise) => void;
-  onClose: () => void;
-}) {
-  const qc = useQueryClient();
-  const [q, setQ] = useState('');
-  const list = useQuery({ queryKey: ['exercises', q], queryFn: () => api.exercises(q) });
-
-  const create = useMutation({
-    mutationFn: () => api.createExercise(q.trim(), 'other'),
-    onSuccess: (ex) => {
-      void qc.invalidateQueries({ queryKey: ['exercises'] });
-      onPick(ex);
-    },
-  });
-
-  const exact = list.data?.some((e) => e.name.toLowerCase() === q.trim().toLowerCase());
-
-  return (
-    <div className="card">
-      <div className="card-head">
-        <h3>Pick an exercise</h3>
-        <button className="btn-ghost" onClick={onClose}>
-          Close
-        </button>
-      </div>
-
-      <input
-        type="search"
-        placeholder="Search or type a new one…"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        autoFocus
-        aria-label="Search exercises"
-      />
-
-      {list.isLoading && <Spinner />}
-
-      {q.trim() && !exact && (
-        <button
-          className="btn-primary"
-          style={{ width: '100%', marginTop: 10 }}
-          disabled={create.isPending}
-          onClick={() => create.mutate()}
-        >
-          + Create “{q.trim()}”
-        </button>
-      )}
-
-      {list.data?.map((ex) => (
-        <button
-          key={ex.id}
-          className="result"
-          style={{ paddingLeft: 0, paddingRight: 0 }}
-          onClick={() => onPick(ex)}
-        >
-          <div className="entry-main">
-            <div className="entry-name">{ex.name}</div>
-            <div className="entry-sub">
-              {ex.last_performed_on ? `last ${friendlyDate(ex.last_performed_on)}` : 'never done'}
-            </div>
-          </div>
-        </button>
-      ))}
     </div>
   );
 }

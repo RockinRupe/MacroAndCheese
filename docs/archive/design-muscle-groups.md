@@ -1,7 +1,7 @@
 # Design note: organise exercises by muscle group
 
-Status: **idea, not scheduled.** Written 2026-10-11 from a conversation, not yet a plan. No
-code exists for any of this.
+Status: **built 2026-12-28**, with one primary muscle group per exercise. Written 2026-10-11 as
+an idea; what was built is described in `roadmap.md`.
 
 ## What is wanted
 

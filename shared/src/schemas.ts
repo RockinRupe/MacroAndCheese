@@ -82,9 +82,23 @@ export const exerciseCategorySchema = z.enum([
   'barbell', 'dumbbell', 'machine', 'cable', 'bodyweight', 'other',
 ]);
 
+/** The folders in the exercise picker, in the order they are shown. The CHECK in
+ *  009_muscle_groups.sql holds the same list. */
+export const muscleGroupSchema = z.enum([
+  'chest', 'back', 'shoulders', 'biceps', 'triceps', 'forearms',
+  'quads', 'hamstrings', 'glutes', 'calves', 'core', 'full_body',
+]);
+export type MuscleGroup = z.infer<typeof muscleGroupSchema>;
+
 export const exerciseInputSchema = z.object({
   name: z.string().trim().min(1).max(120),
   category: exerciseCategorySchema.default('other'),
+  muscle_group: muscleGroupSchema.nullable().default(null),
+});
+
+/** Filing an exercise under another muscle group; null takes it out of every folder. */
+export const exerciseUpdateSchema = z.object({
+  muscle_group: muscleGroupSchema.nullable(),
 });
 
 export const setInputSchema = z.object({

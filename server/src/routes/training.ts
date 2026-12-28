@@ -4,6 +4,7 @@ import { notFound, parse } from '../errors.js';
 import {
   cardioInputSchema,
   exerciseInputSchema,
+  exerciseUpdateSchema,
   workoutInputSchema,
   todayStr,
 } from '../shared.js';
@@ -94,11 +95,23 @@ export function trainingRoutes(app: FastifyInstance, db: Db) {
     if (existing) return existing;
 
     const { lastInsertRowid } = db.run(
-      'INSERT INTO exercises (name, category) VALUES ($name, $category)',
+      'INSERT INTO exercises (name, category, muscle_group) VALUES ($name, $category, $muscle_group)',
       input,
     );
     reply.status(201);
     return db.get('SELECT * FROM exercises WHERE id = ?', [lastInsertRowid]);
+  });
+
+  /** Moves an exercise to another muscle-group folder. Nothing else about it is editable. */
+  app.patch('/api/exercises/:id', async (req) => {
+    const id = Number((req.params as { id: string }).id);
+    const { muscle_group } = parse(exerciseUpdateSchema, req.body);
+    const { changes } = db.run('UPDATE exercises SET muscle_group = ? WHERE id = ?', [
+      muscle_group,
+      id,
+    ]);
+    if (!changes) throw notFound('exercise');
+    return db.get('SELECT * FROM exercises WHERE id = ?', [id]);
   });
 
   /**

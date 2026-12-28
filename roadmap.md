@@ -256,14 +256,23 @@ Known gaps:
   then opening the app elsewhere shows the badge without the announcement.
 - Nothing links a recorded max to the session it was hit in.
 
-## Organise exercises by muscle group
+## Organise exercises by muscle group — done 2026-12-28
 
-Folders by muscle group in the exercise picker, which now holds 169 entries in one flat list.
-`web/src/exerciseDemos.ts` already lists the muscles for 167 of them, hardest working first, so
-most of the backfill can come from there.
-Sketched in [design-muscle-groups.md](docs/design-muscle-groups.md) — an idea, not a plan. The
-open decision is one primary muscle per exercise (real folders) versus muscle tags (truthful
-but not folders); the note recommends the former and says why.
+The exercise picker shows the last six lifts done, then the whole library in twelve folders, one
+per muscle group. Searching still gives a flat ranked list. Each exercise has one folder, for its
+prime mover, so Bench Press is under Chest and not Triceps; the reasoning is in
+[design-muscle-groups.md](docs/archive/design-muscle-groups.md).
+
+**Built:** migration `009_muscle_groups.sql` (`exercises.muscle_group`, filled in from the
+hardest-working muscle in `web/src/exerciseDemos.ts`, with twelve set by hand), `PATCH
+/api/exercises/:id` to move one, and `web/src/components/ExercisePicker.tsx`. "Move" in the
+picker changes an exercise's folder. Tests in `server/test/muscle-groups.test.ts`.
+
+Known gaps:
+
+- An exercise typed into the picker starts in "Unassigned" until it is moved.
+- An exercise cannot be renamed or archived from the app.
+- "Sets per muscle per week" is now possible, but not built.
 
 ## Bring back food tracking
 
