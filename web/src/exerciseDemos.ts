@@ -2047,6 +2047,264 @@ export const EXERCISE_DEMOS: Readonly<Record<string, ExerciseDemoInfo>> = {
       { id: 'tempo', region: 'torso', label: 'Rushing the reps' },
     ],
   },
+  'Front-Foot-Elevated Split Squat': {
+    clip: 'front-foot-elevated-split-squat',
+    muscles: [
+      { name: 'Quads', share: 1 },
+      { name: 'Glutes', share: 0.9 },
+      { name: 'Hamstrings', share: 0.45 },
+      { name: 'Adductors', share: 0.4 },
+      { name: 'Calves', share: 0.3 },
+    ],
+    mistakes: [
+      { id: 'knees', region: 'knees', label: 'Knees cave in' },
+      { id: 'lean', region: 'torso', label: 'Torso tips over the front leg' },
+      { id: 'half', region: 'knees', label: 'Back knee stays too high' },
+    ],
+  },
+  'Machine Goblet Sissy Squat': {
+    clip: 'machine-goblet-sissy-squat',
+    muscles: [
+      { name: 'Quads', share: 1 },
+      { name: 'Glutes', share: 0.5 },
+      { name: 'Core', share: 0.35 },
+    ],
+    mistakes: [
+      { id: 'knees', region: 'knees', label: 'Knees cave in' },
+      { id: 'half', region: 'hips', label: 'Not deep enough' },
+      { id: 'tempo', region: 'torso', label: 'Rushing the reps' },
+    ],
+  },
+  'Tate Press': {
+    clip: 'tate-press',
+    muscles: [
+      { name: 'Triceps', share: 1 },
+      { name: 'Chest', share: 0.4 },
+    ],
+    mistakes: [
+      { id: 'wide', region: 'elbows', label: 'Elbows spread apart' },
+      { id: 'half', region: 'elbows', label: 'Only half of the way' },
+      { id: 'hips', region: 'hips', label: 'Hips come off the bench' },
+    ],
+  },
+  'Arnold Press': {
+    clip: 'arnold-press',
+    muscles: [
+      { name: 'Front Delts', share: 1 },
+      { name: 'Side Delts', share: 0.7 },
+      { name: 'Triceps', share: 0.7 },
+      { name: 'Traps', share: 0.3 },
+    ],
+    mistakes: [
+      { id: 'arch', region: 'back', label: 'Lower back arches' },
+      { id: 'half', region: 'elbows', label: 'Arms stop short' },
+      { id: 'front', region: 'arms', label: 'Weight drifts forward' },
+    ],
+  },
+  'Lying Single Arm Lateral Raise': {
+    clip: 'lying-single-arm-lateral-raise',
+    muscles: [
+      { name: 'Side Delts', share: 1 },
+      { name: 'Front Delts', share: 0.3 },
+      { name: 'Traps', share: 0.3 },
+    ],
+    mistakes: [
+      { id: 'shrug', region: 'shoulders', label: 'Shoulders creep up to the ears' },
+      { id: 'high', region: 'shoulders', label: 'Arms go too high' },
+      { id: 'bent', region: 'elbows', label: 'Elbows bend too much' },
+    ],
+  },
+  'Single Arm Incline Lateral Raise': {
+    clip: 'single-arm-incline-lateral-raise',
+    muscles: [
+      { name: 'Side Delts', share: 1 },
+      { name: 'Front Delts', share: 0.3 },
+      { name: 'Traps', share: 0.3 },
+    ],
+    mistakes: [
+      { id: 'shrug', region: 'shoulders', label: 'Shoulders creep up to the ears' },
+      { id: 'high', region: 'shoulders', label: 'Arms go too high' },
+      { id: 'bent', region: 'elbows', label: 'Elbows bend too much' },
+    ],
+  },
+  'Lateral Raise to Front Raise': {
+    clip: 'lateral-raise-to-front-raise',
+    muscles: [
+      { name: 'Side Delts', share: 1 },
+      { name: 'Front Delts', share: 0.9 },
+      { name: 'Traps', share: 0.4 },
+    ],
+    mistakes: [
+      { id: 'swing', region: 'back', label: 'Body swings to help' },
+      { id: 'high', region: 'shoulders', label: 'Arms go too high' },
+      { id: 'bent', region: 'elbows', label: 'Elbows bend too much' },
+    ],
+  },
+  'Alternating Hammer Curl': {
+    clip: 'alternating-hammer-curl',
+    muscles: [
+      { name: 'Biceps', share: 0.9 },
+      { name: 'Forearms', share: 0.8 },
+    ],
+    mistakes: [
+      { id: 'swing', region: 'back', label: 'Body swings to help' },
+      { id: 'drift', region: 'elbows', label: 'Elbows drift forward' },
+      { id: 'wrists', region: 'wrists', label: 'Wrists bend back' },
+    ],
+  },
+  'Cross-Body Hammer Curl': {
+    clip: 'cross-body-hammer-curl',
+    muscles: [
+      { name: 'Biceps', share: 0.9 },
+      { name: 'Forearms', share: 0.8 },
+    ],
+    mistakes: [
+      { id: 'swing', region: 'back', label: 'Body swings to help' },
+      { id: 'drift', region: 'elbows', label: 'Elbows drift forward' },
+      { id: 'wrists', region: 'wrists', label: 'Wrists bend back' },
+    ],
+  },
+  'Zottman Curl': {
+    clip: 'zottman-curl',
+    muscles: [
+      { name: 'Biceps', share: 1 },
+      { name: 'Forearms', share: 0.9 },
+    ],
+    mistakes: [
+      { id: 'swing', region: 'back', label: 'Body swings to help' },
+      { id: 'drift', region: 'elbows', label: 'Elbows drift forward' },
+      { id: 'wrists', region: 'wrists', label: 'Wrists bend back' },
+    ],
+  },
+  'Single-Arm Tricep Extension': {
+    clip: 'single-arm-tricep-extension',
+    muscles: [
+      { name: 'Triceps', share: 1 },
+    ],
+    mistakes: [
+      { id: 'wide', region: 'elbows', label: 'Elbows flare out' },
+      { id: 'arch', region: 'back', label: 'Lower back arches' },
+      { id: 'half', region: 'elbows', label: 'Arms do not straighten' },
+    ],
+  },
+  'Loaded Wrist Flexor Eccentric': {
+    clip: 'loaded-wrist-flexor-eccentric',
+    muscles: [
+      { name: 'Forearms', share: 1 },
+    ],
+    mistakes: [
+      { id: 'half', region: 'wrists', label: 'Only half of the way' },
+      { id: 'lift', region: 'elbows', label: 'Forearms lift off the legs' },
+      { id: 'tempo', region: 'torso', label: 'Rushing the reps' },
+    ],
+  },
+  'Loaded Wrist Extensor Eccentric': {
+    clip: 'loaded-wrist-extensor-eccentric',
+    muscles: [
+      { name: 'Forearms', share: 1 },
+    ],
+    mistakes: [
+      { id: 'half', region: 'wrists', label: 'Only half of the way' },
+      { id: 'lift', region: 'elbows', label: 'Forearms lift off the legs' },
+      { id: 'tempo', region: 'torso', label: 'Rushing the reps' },
+    ],
+  },
+  'Controlled Forearm Pronation Supination': {
+    clip: 'controlled-forearm-pronation-supination',
+    muscles: [
+      { name: 'Forearms', share: 1 },
+    ],
+    mistakes: [
+      { id: 'half', region: 'wrists', label: 'Only half of the way' },
+      { id: 'lift', region: 'elbows', label: 'Forearms lift off the legs' },
+      { id: 'tempo', region: 'torso', label: 'Rushing the reps' },
+    ],
+  },
+  'Side Plank Lateral Raise': {
+    clip: 'side-plank-lateral-raise',
+    muscles: [
+      { name: 'Obliques', share: 1 },
+      { name: 'Core', share: 0.9 },
+      { name: 'Side Delts', share: 0.8 },
+      { name: 'Abductors', share: 0.5 },
+    ],
+    mistakes: [
+      { id: 'sag', region: 'hips', label: 'Hips drop' },
+      { id: 'roll', region: 'torso', label: 'Chest rolls forward' },
+      { id: 'neck', region: 'neck', label: 'Head drops forward' },
+    ],
+  },
+  'Devil Press': {
+    clip: 'devil-press',
+    muscles: [
+      { name: 'Front Delts', share: 1 },
+      { name: 'Glutes', share: 0.9 },
+      { name: 'Chest', share: 0.7 },
+      { name: 'Hamstrings', share: 0.7 },
+      { name: 'Triceps', share: 0.6 },
+      { name: 'Quads', share: 0.6 },
+      { name: 'Core', share: 0.6 },
+    ],
+    mistakes: [
+      { id: 'back', region: 'back', label: 'Back rounds' },
+      { id: 'neck', region: 'neck', label: 'Head drops forward' },
+      { id: 'tempo', region: 'torso', label: 'Rushing the reps' },
+    ],
+  },
+  'Man Maker': {
+    clip: 'man-maker',
+    muscles: [
+      { name: 'Front Delts', share: 1 },
+      { name: 'Upper Back', share: 0.9 },
+      { name: 'Chest', share: 0.8 },
+      { name: 'Quads', share: 0.8 },
+      { name: 'Triceps', share: 0.7 },
+      { name: 'Lats', share: 0.7 },
+      { name: 'Core', share: 0.7 },
+      { name: 'Glutes', share: 0.6 },
+    ],
+    mistakes: [
+      { id: 'back', region: 'back', label: 'Back rounds' },
+      { id: 'neck', region: 'neck', label: 'Head drops forward' },
+      { id: 'tempo', region: 'torso', label: 'Rushing the reps' },
+    ],
+  },
+  'Dumbbell Seated Calf Raise': {
+    clip: 'seated-calf-raise',
+    muscles: [
+      { name: 'Calves', share: 1 },
+    ],
+    mistakes: [
+      { id: 'half', region: 'feet', label: 'Heels rise only half of the way' },
+      { id: 'soft', region: 'torso', label: 'Body rocks forward' },
+      { id: 'tempo', region: 'torso', label: 'Rushing the reps' },
+    ],
+  },
+  'Dumbbell Floor Press': {
+    clip: 'floor-press',
+    muscles: [
+      { name: 'Triceps', share: 1 },
+      { name: 'Chest', share: 0.9 },
+      { name: 'Front Delts', share: 0.5 },
+    ],
+    mistakes: [
+      { id: 'flare', region: 'elbows', label: 'Elbows flare out' },
+      { id: 'half', region: 'chest', label: 'Only half of the way down' },
+    ],
+  },
+  'Weighted Dead Bug': {
+    clip: 'dead-bug-weighted',
+    muscles: [
+      { name: 'Core', share: 1 },
+      { name: 'Hip Flexors', share: 0.5 },
+      { name: 'Front Delts', share: 0.2 },
+    ],
+    mistakes: [
+      { id: 'arch', region: 'back', label: 'Lower back lifts off the floor' },
+      { id: 'neck', region: 'neck', label: 'Chin is pulled to the chest' },
+      { id: 'tempo', region: 'torso', label: 'Rushing the reps' },
+    ],
+  },
 };
 
 const byLowerName = new Map(

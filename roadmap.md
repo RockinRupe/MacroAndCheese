@@ -95,11 +95,11 @@ Known gaps:
 ## 3D exercise demos — done 2026-12-28
 
 A "How to" button on the exercise card opens the lift in 3D. It began as a five-lift trial and
-now covers 147 of the 149 built-in exercises. The player and its files are copied from
+now covers 167 of the 169 built-in exercises. The player and its files are copied from
 talktofit-3d-exercises (MIT) at a fixed version; how to add a lift is in
-[the vendored README](web/src/vendor/talktofit/README.md). The files are 43 MB in the repo, but
-a phone downloads only the demos it opens. Migration 007 added that library's 92 dumbbell lifts
-the app did not have.
+[the vendored README](web/src/vendor/talktofit/README.md). The files are 47 MB in the repo, but
+a phone downloads only the demos it opens. Migrations 007 and 008 added
+that library's 112 dumbbell lifts the app did not have.
 
 Known gaps:
 
@@ -108,8 +108,6 @@ Known gaps:
   machine version, for one.
 - **Only the male body is included.** The female one would roughly double the size.
 - **The demos cannot be opened from the exercise picker**, only once a lift is on the workout.
-- **About 20 more lifts in the library use dumbbells without saying so in the name** (Arnold
-  Press, Zottman Curl, Tate Press) and were not added.
 - Demos need the server, like everything else; they are left out of the offline cache.
 
 ## Fix autostart so the server survives a logon — awaiting a real logon to confirm
@@ -260,8 +258,8 @@ Known gaps:
 
 ## Organise exercises by muscle group
 
-Folders by muscle group in the exercise picker, which now holds 149 entries in one flat list.
-`web/src/exerciseDemos.ts` already lists the muscles for 147 of them, hardest working first, so
+Folders by muscle group in the exercise picker, which now holds 169 entries in one flat list.
+`web/src/exerciseDemos.ts` already lists the muscles for 167 of them, hardest working first, so
 most of the backfill can come from there.
 Sketched in [design-muscle-groups.md](docs/design-muscle-groups.md) — an idea, not a plan. The
 open decision is one primary muscle per exercise (real folders) versus muscle tags (truthful
