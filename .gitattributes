@@ -1,0 +1,3 @@
+# Some 3D demo files happen to contain no NUL byte, so git takes them for text and would
+# rewrite their line endings on Windows, which corrupts them.
+*.bin binary
