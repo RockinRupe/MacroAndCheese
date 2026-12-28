@@ -25,6 +25,8 @@ SQLite file you own. No account, no cloud, no subscription.
 - **Logging built for the gym floor.** Tap a set as you start it and it lands on that
   exercise's card, already filled in from the same set last session. A half-finished workout
   is kept on the phone, so switching apps or iOS reloading the page does not lose it.
+- **3D demos (trial).** Five lifts have a "How to" button that shows the movement in 3D: turn
+  it, slow it down, pick out one muscle, or see a common mistake.
 - **Bodyweight trend.** Daily weigh-ins drawn against a 7-day moving average, because the
   number on the scale is mostly water. Each weigh-in records the time and which scale it was
   on (home, gym, doctor, or one you name), since a morning and an evening reading, or two
@@ -183,3 +185,8 @@ shelved for now. Its tables and data are kept, and bringing it back is
 ## Licence
 
 [MIT](LICENSE)
+
+The 3D exercise player, body and movements are from
+[talktofit-3d-exercises](https://github.com/cihataykas/talktofit-3d-exercises), and the gym
+machines in them from [gym3d](https://github.com/devteamdrew/gym3d). Both are MIT; their
+licences are in `web/public/exercise-demos/`.

@@ -31,6 +31,9 @@ export default defineConfig({
         // Cache the app shell only. API responses are deliberately NOT cached: a stale
         // day total is worse than a visible error, and offline writes are a later phase.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // three.js is bigger than the rest of the app put together, and is no use offline
+        // without the demo files, so it is fetched the first time a demo is opened.
+        globIgnores: ['**/node_modules/**/*', '**/ExercisePlayer-*.js'],
         navigateFallbackDenylist: [/^\/api\//],
       },
     }),

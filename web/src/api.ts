@@ -40,6 +40,26 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
+/**
+ * A file belonging to the 3D exercise demos, from web/public/exercise-demos. Not an API call,
+ * but it lives here so a failed download reads the same as any other failed request.
+ */
+export async function demoFile(path: string, signal?: AbortSignal): Promise<Response> {
+  let res: Response;
+  try {
+    res = await fetch(path, { signal });
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    throw new ApiError(0, "Can't reach the server. Is your PC awake and Tailscale connected?");
+  }
+  // The server answers an unknown path with the app shell and a 200, so a missing file
+  // arrives as HTML rather than as a 404.
+  if (!res.ok || res.headers.get('content-type')?.startsWith('text/html')) {
+    throw new ApiError(res.status, 'This demo is missing from the server.');
+  }
+  return res;
+}
+
 const send = <T>(method: string, path: string, body?: unknown) =>
   request<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
 

@@ -92,6 +92,22 @@ Known gaps:
   slow waist change better than "since last".
 - **README screenshots predate it.** The Body screenshot does not show the new card.
 
+## 3D exercise demos — trial, 2026-12-28
+
+A "How to" button on the exercise card opens the lift in 3D, for five lifts: Back Squat, Bench
+Press, Barbell Row, Lat Pulldown and Romanian Deadlift. The player and its files are copied
+from talktofit-3d-exercises (MIT) at a fixed version; how to add a lift is in
+[the vendored README](web/src/vendor/talktofit/README.md). The five add 4.7 MB to the repo.
+
+To decide after using it in the gym: keep it or drop it. If it stays:
+
+- 55 of the 57 built-in exercises have a matching demo, about 27 MB in all. Push Press and
+  Glute Ham Raise have none.
+- Only the male body is included. The female one would roughly double the size.
+- The same catalog lists the muscles each lift works, which could fill in most of
+  [the muscle groups](#organise-exercises-by-muscle-group).
+- Demos need the server, like everything else; they are left out of the offline cache.
+
 ## Fix autostart so the server survives a logon — awaiting a real logon to confirm
 
 The scheduled task started the server at logon and the server died within a minute, three
