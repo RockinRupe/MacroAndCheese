@@ -18,4 +18,8 @@ also MIT; `equipment/gym3d-LICENSE.txt` has to stay with it.
 
 1. Copy `clips/<id>-male.bin` from upstream.
 2. Add its entry to `web/src/exerciseDemos.ts` from upstream's `data/catalog.json`.
-3. Run `npm test`. `server/test/demos.test.ts` lists any body or equipment file still missing.
+3. Add its name to a movement in `web/src/movements.ts`.
+4. Run `npm --prefix web run previews`, which opens a page in your browser that films the new
+   lift for "Find by movement". Use Chrome or Edge; Safari cannot write WebP.
+5. Run `npm test`. `server/test/demos.test.ts` lists any body, equipment or preview file still
+   missing.

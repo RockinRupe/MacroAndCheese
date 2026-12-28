@@ -17,6 +17,7 @@ import {
   loadDraft,
   type Seed,
 } from '../components/WorkoutBuilder.js';
+import { MovementBrowser } from '../components/MovementBrowser.js';
 import PlannedSession from '../components/PlannedSession.js';
 
 export default function Train() {
@@ -38,6 +39,7 @@ export default function Train() {
   const [liftDate, setLiftDate] = useState<string | null>(() => loadDraft()?.date ?? null);
   const [seed, setSeed] = useState<Seed | null>(() => loadDraft()?.seed ?? null);
   const [cardio, setCardio] = useState(false);
+  const [browsing, setBrowsing] = useState(false);
   const lifting = liftDate === date;
   const closeLift = () => {
     clearDraft();
@@ -204,6 +206,14 @@ export default function Train() {
           <button onClick={() => setCardio(true)}>+ Cardio</button>
         </div>
       )}
+
+      {/* Only to look: with a workout open, the picker has its own way in that can add the lift. */}
+      {!lifting && !cardio && (
+        <div className="btn-row">
+          <button onClick={() => setBrowsing(true)}>Browse exercises by movement</button>
+        </div>
+      )}
+      {browsing && <MovementBrowser onClose={() => setBrowsing(false)} />}
 
       {toast.node}
     </>

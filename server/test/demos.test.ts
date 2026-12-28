@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { openDb } from '../src/db.js';
 import { demoFor, EXERCISE_DEMOS } from '../../web/src/exerciseDemos.js';
+import { MOVEMENTS } from '../../web/src/movements.js';
 
 const files = resolve(
   dirname(fileURLToPath(import.meta.url)),
@@ -26,6 +27,24 @@ function clipHeader(path: string) {
     timings?: Record<string, string>;
   };
 }
+
+describe('find by movement', () => {
+  it('has every lift with a demo in exactly one movement', () => {
+    const placed = MOVEMENTS.flatMap((m) => m.lifts);
+    expect([...placed].sort()).toEqual(Object.keys(EXERCISE_DEMOS).sort());
+  });
+
+  // `npm --prefix web run previews` makes the missing ones.
+  it('has a preview and its length for every demo', () => {
+    const seconds = JSON.parse(
+      readFileSync(resolve(files, '../../src/previewSeconds.json'), 'utf8'),
+    ) as Record<string, number>;
+    const clips = Object.values(EXERCISE_DEMOS).map((d) => d.clip);
+    expect(
+      clips.filter((c) => !seconds[c] || !existsSync(resolve(files, `previews/${c}.webp`))),
+    ).toEqual([]);
+  });
+});
 
 describe('3D exercise demos', () => {
   it('are keyed by names in the exercise library', () => {

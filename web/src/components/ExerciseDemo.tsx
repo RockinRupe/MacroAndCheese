@@ -15,10 +15,13 @@ const SLOW = 0.5;
 export function ExerciseDemo({
   name,
   demo,
+  onAdd,
   onClose,
 }: {
   name: string;
   demo: ExerciseDemoInfo;
+  /** Given when there is a workout this lift could be added to. */
+  onAdd?: () => void;
   onClose: () => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -73,11 +76,8 @@ export function ExerciseDemo({
 
   useEffect(() => {
     const opener = document.activeElement;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     closeButton.current?.focus();
     return () => {
-      document.body.style.overflow = overflow;
       if (opener instanceof HTMLElement) opener.focus();
     };
   }, []);
@@ -174,6 +174,11 @@ export function ExerciseDemo({
             {slow ? 'Normal speed' : 'Slow down'}
           </button>
         </div>
+        {onAdd && (
+          <button className="btn-primary demo-add" onClick={onAdd}>
+            Add to workout
+          </button>
+        )}
       </div>
     </div>,
     document.body,

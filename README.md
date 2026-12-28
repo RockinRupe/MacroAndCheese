@@ -26,7 +26,8 @@ SQLite file you own. No account, no cloud, no subscription.
   exercise's card, already filled in from the same set last session. A half-finished workout
   is kept on the phone, so switching apps or iOS reloading the page does not lose it.
 - **3D demos.** A "How to" button on nearly every built-in lift shows the movement in 3D: turn
-  it, slow it down, pick out one muscle, or see a common mistake.
+  it, slow it down, pick out one muscle, or see a common mistake. If you know the movement but
+  not its name, browse the lifts by what they look like, each one playing on a loop.
 - **Bodyweight trend.** Daily weigh-ins drawn against a 7-day moving average, because the
   number on the scale is mostly water. Each weigh-in records the time and which scale it was
   on (home, gym, doctor, or one you name), since a morning and an evening reading, or two

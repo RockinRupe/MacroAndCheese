@@ -9,6 +9,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "previews": "vite --config previews/vite.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

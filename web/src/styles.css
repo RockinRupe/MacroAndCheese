@@ -884,6 +884,12 @@ a.chip {
   background: var(--ground);
 }
 
+/* The page underneath stays put. Here and not in each dialog, because a demo can be open on
+   top of "find by movement", and both may close at once. */
+body:has(.demo) {
+  overflow: hidden;
+}
+
 .demo-inner {
   display: flex;
   flex-direction: column;
@@ -955,6 +961,105 @@ a.chip {
 
 .demo-controls > * {
   flex: 1;
+}
+
+/* ------------------------------------------------------- find by movement */
+
+.find-movement {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.demo-add {
+  flex: none;
+  margin-top: 10px;
+}
+
+/* The demo's full screen, but this one scrolls under its heading. */
+.movements {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.movements-inner {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 16px calc(env(safe-area-inset-bottom) + 24px);
+}
+
+.movements-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: calc(env(safe-area-inset-top) + 12px) 0 12px;
+  background: var(--ground);
+}
+
+.movements-head h2 {
+  font-size: var(--fs-title);
+  line-height: 1.2;
+  font-weight: 600;
+  margin: 0;
+}
+
+.movement-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 18px 12px;
+}
+
+.movement-tile {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+  background: none;
+  border-radius: var(--radius-card);
+}
+
+/* Lighter than a card: dark plates and dumbbells disappear against #111. */
+.movement-film {
+  display: block;
+  aspect-ratio: 1;
+  margin-bottom: 6px;
+  overflow: hidden;
+  background: var(--raised);
+  border-radius: var(--radius-card);
+}
+
+/* A strip of stills, one above the other, stepped past the window a frame at a time. The
+   ratio is one still wide by PREVIEW_FRAMES tall, so the tile has its shape before it loads. */
+.movement-film img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 20;
+  animation: film-strip infinite;
+}
+
+@keyframes film-strip {
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+.movement-name {
+  line-height: 1.3;
+}
+
+/* Halfway through is where a lift looks most like itself; the first still is often just
+   someone standing. */
+@media (prefers-reduced-motion: reduce) {
+  .movement-film img {
+    animation: none;
+    transform: translateY(-50%);
+  }
 }
 
 /* --------------------------------------------------------------- feedback */

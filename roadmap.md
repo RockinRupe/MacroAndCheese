@@ -107,8 +107,23 @@ Known gaps:
 - **Some demos are the nearest match, not the exact lift.** Standing Calf Raise shows the
   machine version, for one.
 - **Only the male body is included.** The female one would roughly double the size.
-- **The demos cannot be opened from the exercise picker**, only once a lift is on the workout.
 - Demos need the server, like everything else; they are left out of the offline cache.
+
+## Find an exercise by movement — done 2026-12-28
+
+For when you know what a lift looks like but not what it is called. "Find by movement" in the
+exercise picker, and "Browse exercises by movement" on Train, open a wall of 19 movements
+("Squat down", "Pull toward your body"), each playing on a loop. Tapping one shows its lifts,
+also playing, and tapping a lift opens its 3D demo, with "Add to workout" if one is open.
+
+The movements are in `web/src/movements.ts`, one per lift. The loops are strips of 20 stills
+filmed from the 3D demos, because a screen of live ones is more than a phone can animate; how
+to film a new lift is in [the vendored README](web/src/vendor/talktofit/README.md).
+
+Known gaps:
+
+- **Push Press, Glute Ham Raise and lifts typed in by hand are not in it**, having no demo.
+- **The loops run at about 5 frames a second.** Smoother ones would need bigger files.
 
 ## Fix autostart so the server survives a logon — awaiting a real logon to confirm
 

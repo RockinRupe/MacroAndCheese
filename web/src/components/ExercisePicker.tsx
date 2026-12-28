@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Exercise } from '../api.js';
 import { friendlyDate, muscleGroupSchema, type MuscleGroup } from '@shared/index.js';
 import { ErrorNote, Spinner } from './Feedback.js';
+import { MovementBrowser } from './MovementBrowser.js';
 
 const GROUP_LABELS: Record<MuscleGroup, string> = {
   chest: 'Chest',
@@ -37,6 +38,7 @@ export function ExercisePicker({
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [moving, setMoving] = useState(false);
+  const [watching, setWatching] = useState(false);
   const list = useQuery({ queryKey: ['exercises', q], queryFn: () => api.exercises(q) });
 
   const create = useMutation({
@@ -135,6 +137,13 @@ export function ExercisePicker({
         onChange={(e) => setQ(e.target.value)}
         aria-label="Search exercises"
       />
+
+      {!moving && !searching && (
+        <button className="find-movement" onClick={() => setWatching(true)}>
+          Find by movement
+        </button>
+      )}
+      {watching && <MovementBrowser onPick={onPick} onClose={() => setWatching(false)} />}
 
       <ErrorNote error={list.error ?? create.error ?? move.error} />
       {list.isLoading && <Spinner />}
