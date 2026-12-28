@@ -47,6 +47,21 @@ export const measurementInputSchema = z.object({
   value_cm: z.number().positive().max(300),
 });
 
+/**
+ * One day's measurements, saved as a whole: the sites listed are that day's readings and
+ * any site left out is removed from the day. That is what makes clearing a field in the
+ * form actually clear it, instead of leaving the old number behind.
+ */
+export const measurementDayInputSchema = z.object({
+  logged_on: dateStr,
+  values: z
+    .record(measurementSiteSchema, z.number().positive().max(300))
+    .refine((v) => Object.keys(v).length > 0, {
+      message: 'measure at least one site, or delete the day instead',
+    }),
+});
+export type MeasurementDayInput = z.infer<typeof measurementDayInputSchema>;
+
 export const oneRepMaxInputSchema = z.object({
   exercise_id: z.number().int().positive(),
   tested_on: dateStr,

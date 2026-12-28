@@ -14,6 +14,7 @@ import {
 import { ErrorNote, Spinner, useToast } from '../components/Feedback.js';
 import { TrendChart } from '../components/TrendChart.js';
 import { OneRepMax } from '../components/OneRepMax.js';
+import { Measurements } from '../components/Measurements.js';
 
 /** Always offered, so the common cases need no typing; your own names are listed above them. */
 const STARTER_SCALES = ['Home', 'Gym', 'Doctor'];
@@ -296,6 +297,8 @@ export default function Body() {
           ))}
         </div>
       )}
+
+      <Measurements units={units} />
 
       <OneRepMax units={units} />
 

@@ -11,6 +11,8 @@ import {
   type UnitSystem,
 } from '@shared/index.js';
 import { ErrorNote, Spinner } from './Feedback.js';
+import { ExerciseDemo } from './ExerciseDemo.js';
+import { demoFor } from '../exerciseDemos.js';
 import { targetLabel } from '../format.js';
 
 /** A planned split day to start from. Weights in `exercises` are kg, as everywhere in state. */
@@ -377,6 +379,8 @@ function ExerciseBlock({
   onRemoveExercise: () => void;
 }) {
   const unit = weightLabel(units);
+  const demo = demoFor(exercise.name);
+  const [showDemo, setShowDemo] = useState(false);
   const history = useQuery({
     queryKey: ['exercise', exercise.id, 'history'],
     queryFn: () => api.exerciseHistory(exercise.id),
@@ -395,14 +399,28 @@ function ExerciseBlock({
           has no room for a long name, two chips and a button side by side. */}
       <div className="card-head">
         <h3>{exercise.name}</h3>
-        <button
-          className="btn-ghost"
-          aria-label={`Remove ${exercise.name}`}
-          onClick={onRemoveExercise}
-        >
-          Remove
-        </button>
+        <div className="card-head-actions">
+          {demo && (
+            <button
+              className="btn-ghost"
+              aria-label={`How to do ${exercise.name}`}
+              onClick={() => setShowDemo(true)}
+            >
+              How to
+            </button>
+          )}
+          <button
+            className="btn-ghost"
+            aria-label={`Remove ${exercise.name}`}
+            onClick={onRemoveExercise}
+          >
+            Remove
+          </button>
+        </div>
       </div>
+      {demo && showDemo && (
+        <ExerciseDemo name={exercise.name} demo={demo} onClose={() => setShowDemo(false)} />
+      )}
       {(target || history.data?.best) && (
         <div className="chip-line">
           {target && <span className="chip">{targetLabel(target)}</span>}

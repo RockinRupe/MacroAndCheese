@@ -59,6 +59,36 @@ for (let i = 0; i <= WEEKS * 7; i++) {
   });
 }
 
+// --- Tape measurements every other Sunday-ish: the cut shows in the waist, while lifting
+// keeps the arms creeping up. Calves and neck only now and then, as people actually do.
+// Its own noise stream, so adding this left the weigh-ins and lifts below exactly as they were.
+let tapeState = 7;
+function tapeNoise(): number {
+  tapeState = (tapeState * 1103515245 + 12345) % 2 ** 31;
+  return tapeState / 2 ** 31 - 0.5;
+}
+for (let w = 0; w <= WEEKS; w += 2) {
+  const f = w / WEEKS;
+  const cm = (base: number, delta: number) => Math.round((base + delta * f + tapeNoise() * 0.4) * 10) / 10;
+  const arm = cm(37.5, 0.6);
+  const thigh = cm(60, -0.8);
+  await call('PUT', '/api/measurements/day', {
+    logged_on: addDays(start, w * 7),
+    values: {
+      ...(w % 4 === 0 ? { neck: cm(40, -0.4) } : {}),
+      shoulders: cm(122, 0.5),
+      chest: cm(106, -0.8),
+      waist: cm(91, -4.5),
+      hips: cm(101, -2),
+      left_arm: Math.round((arm - 0.4) * 10) / 10,
+      right_arm: arm,
+      left_thigh: thigh,
+      right_thigh: Math.round((thigh + 0.3) * 10) / 10,
+      ...(w % 4 === 0 ? { left_calf: cm(39, 0), right_calf: cm(39.2, 0) } : {}),
+    },
+  });
+}
+
 // --- Training: a PPL split, four sessions a week, adding weight slowly.
 interface PlannedLift {
   exercise_id: number;

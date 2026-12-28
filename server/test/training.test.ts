@@ -163,6 +163,59 @@ describe('measurements', () => {
     });
     expect(res.statusCode).toBe(400);
   });
+
+  async function saveDay(logged_on: string, values: Record<string, number>) {
+    return app.inject({
+      method: 'PUT',
+      url: '/api/measurements/day',
+      payload: { logged_on, values },
+    });
+  }
+
+  it('saves a whole day and replaces it on a second save', async () => {
+    await saveDay('2026-03-01', { waist: 86, chest: 104, left_arm: 37 });
+    // Arm cleared, waist corrected: the arm must go, not linger from the first save.
+    const res = await saveDay('2026-03-01', { waist: 85.5, chest: 104 });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().days).toEqual([
+      { logged_on: '2026-03-01', values: { chest: 104, waist: 85.5 } },
+    ]);
+  });
+
+  it('summarises each site against its own previous reading', async () => {
+    await saveDay('2026-03-01', { waist: 88, left_arm: 36 });
+    await saveDay('2026-03-08', { waist: 87 });
+    await saveDay('2026-03-15', { waist: 86, left_arm: 37 });
+
+    const { sites, days } = (await app.inject({ url: '/api/measurements/summary' })).json();
+    // Torso before limbs, whatever order they were measured in.
+    expect(sites.map((s: Any) => s.site)).toEqual(['waist', 'left_arm']);
+    expect(sites[0]).toMatchObject({
+      latest: { logged_on: '2026-03-15', value_cm: 86 },
+      previous: { logged_on: '2026-03-08', value_cm: 87 },
+      first: { logged_on: '2026-03-01', value_cm: 88 },
+    });
+    // The arm skipped 03-08, so its previous is 03-01 rather than a missing reading.
+    expect(sites[1].previous).toEqual({ logged_on: '2026-03-01', value_cm: 36 });
+    expect(days.map((d: Any) => d.logged_on)).toEqual(['2026-03-15', '2026-03-08', '2026-03-01']);
+  });
+
+  it('rejects an empty day and an unknown site', async () => {
+    expect((await saveDay('2026-03-01', {})).statusCode).toBe(400);
+    expect((await saveDay('2026-03-01', { left_earlobe: 3 })).statusCode).toBe(400);
+    expect((await saveDay('2026-03-01', { waist: 0 })).statusCode).toBe(400);
+  });
+
+  it('deletes a day, and 404s on a day with nothing in it', async () => {
+    await saveDay('2026-03-01', { waist: 86 });
+    await saveDay('2026-03-08', { waist: 85 });
+    const del = await app.inject({ method: 'DELETE', url: '/api/measurements/day/2026-03-01' });
+    expect(del.statusCode).toBe(200);
+    expect(del.json().sites[0]).toMatchObject({ previous: null, first: { value_cm: 85 } });
+
+    const again = await app.inject({ method: 'DELETE', url: '/api/measurements/day/2026-03-01' });
+    expect(again.statusCode).toBe(404);
+  });
 });
 
 describe('exercises', () => {

@@ -73,6 +73,43 @@ Known gaps:
 - **Changing the date in the form does not load that day's existing entry**, so saving
   overwrites it with what is in the form. Tap the History row instead to edit a day.
 
+## Body measurements — done 2026-12-07
+
+A Measurements card on Body, under the weigh-in history: neck, shoulders, chest, waist,
+hips, and left/right arm, thigh and calf. The `measurements` table and site list had been
+in `001_init.sql` from the start with no screen, so this needed no migration. A day is
+saved as a whole (`PUT /api/measurements/day`): a site left blank is removed from that day,
+so clearing a box actually clears it. Picking a date that already has measurements loads
+them into the form, which avoids the overwrite gap the weigh-in form still has. Each site
+compares against its own previous reading ("since last") and its first ("overall"), via
+`summarizeMeasurements` in `shared/src/measurements.ts`. Re-saving a day in inches sends
+untouched boxes back as the stored cm, so they do not drift through rounding. The demo seed
+measures every other week.
+
+Known gaps:
+
+- **No chart.** Each site shows numbers only; a small per-site trend line would show a
+  slow waist change better than "since last".
+- **README screenshots predate it.** The Body screenshot does not show the new card.
+
+## 3D exercise demos — done 2026-12-28
+
+A "How to" button on the exercise card opens the lift in 3D. It began as a five-lift trial and
+now covers 167 of the 169 built-in exercises. The player and its files are copied from
+talktofit-3d-exercises (MIT) at a fixed version; how to add a lift is in
+[the vendored README](web/src/vendor/talktofit/README.md). The files are 47 MB in the repo, but
+a phone downloads only the demos it opens. Migrations 007 and 008 added
+that library's 112 dumbbell lifts the app did not have.
+
+Known gaps:
+
+- **Push Press and Glute Ham Raise have no demo.** The library has none for them.
+- **Some demos are the nearest match, not the exact lift.** Standing Calf Raise shows the
+  machine version, for one.
+- **Only the male body is included.** The female one would roughly double the size.
+- **The demos cannot be opened from the exercise picker**, only once a lift is on the workout.
+- Demos need the server, like everything else; they are left out of the offline cache.
+
 ## Fix autostart so the server survives a logon — awaiting a real logon to confirm
 
 The scheduled task started the server at logon and the server died within a minute, three
@@ -221,7 +258,9 @@ Known gaps:
 
 ## Organise exercises by muscle group
 
-Folders by muscle group in the exercise picker, which now holds 53 entries in one flat list.
+Folders by muscle group in the exercise picker, which now holds 169 entries in one flat list.
+`web/src/exerciseDemos.ts` already lists the muscles for 167 of them, hardest working first, so
+most of the backfill can come from there.
 Sketched in [design-muscle-groups.md](docs/design-muscle-groups.md) — an idea, not a plan. The
 open decision is one primary muscle per exercise (real folders) versus muscle tags (truthful
 but not folders); the note recommends the former and says why.
